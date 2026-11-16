@@ -1,24 +1,11 @@
-# AGENTS.md
+# agents.md
+- Never modify anything in data/raw/ .
+- After every filter, merge or drop, print the number of rows and the reason.
+- Every number in a write-up comes from a file in results/ ; name the script that made it.
+- Follow plan.md. Ask before changing anything in it, and list every analysis choice you make.
+- Fix random seeds, and log the prompt, output and model name of every model call.
+- No causal claims unless the design supports them. Say "I am not sure" when you are not.
 
-Istruzioni per gli agenti AI che lavorano in questo repository.
-
-## Contesto del progetto
-
-Progetto di analisi dati in Python (gestito con `uv`), con dipendenze:
-`pandas`, `statsmodels`, `matplotlib`.
-
-## Struttura
-
-- `data/raw/` — dati originali, **mai modificati**
-- `data/derived/` — dati trasformati/generati dagli script
-- `src/` — codice sorgente (pacchetto `individualaiassignment`)
-- `results/` — output, grafici e tabelle finali
-- `plan.md` — piano di lavoro del progetto
-- `mistakes.md` — errori incontrati e lezioni apprese
-
-## Regole
-
-- Scrivere i dati intermedi in `data/derived/`, non in `data/raw/`.
-- Salvare i risultati (figure, tabelle) in `results/`.
-- Aggiornare `plan.md` quando cambia la portata del lavoro.
-- Registrare gli errori significativi in `mistakes.md`.
+- Read data/README.md before touching the data.
+- Derive every unit from the formula in data/raw/metadata.txt and write the formula next to it.
+- Before writing any number, check that it appears in a results/ file. If it does not, add it to the script, rerun it, then write it. 
