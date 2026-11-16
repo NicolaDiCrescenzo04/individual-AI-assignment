@@ -1,0 +1,12 @@
+M0 — basic 2x2 DiD, all 962 firm-years, no rows dropped.
+Formula: prop_attn_it = a + g*Italy_i + d*Post_t + b*(Italy_i x Post_t) + e_it; Post_t = 1[year_f >= 2011]. Estimated by OLS with an intercept; SE clustered by companyid.
+Unit of the dependent variable: share of report tokens = dictionary tokens / total tokens (data/raw/metadata.txt), so coefficients are in proportion units (0.01 = 1 percentage point of report text).
+The coefficient that answers the question is italy:post.
+The Italy and Post main effects are not identified separately from the firm/year averages here by construction; they are reported only because the plan writes them into the formula.
+
+Columns: coef; se_cr1 = cluster SE with small-sample factor G/(G-1)*(N-1)/(N-k), t(G-1) inference (main); se_cr0 = same sandwich without that factor, normal inference (sensitivity).
+
+M0 2x2 DiD (pooled OLS)            italy:post                 b=+0.03878  se(CR1)=0.01157  95%CI[+0.01581,+0.06176]  p=0.001  | se(CR0)=0.01149 p=0.001  N=962 G=96
+M0 2x2 DiD (Italy level)           italy                      b=-0.00221  se(CR1)=0.01639  95%CI[-0.03474,+0.03032]  p=0.893  | se(CR0)=0.01628 p=0.892  N=962 G=96
+M0 2x2 DiD (Post level)            post                       b=-0.00820  se(CR1)=0.00846  95%CI[-0.02499,+0.00859]  p=0.335  | se(CR0)=0.00840 p=0.329  N=962 G=96
+M0 2x2 DiD (intercept)             Intercept                  b=+0.05496  se(CR1)=0.01178  95%CI[+0.03157,+0.07834]  p=0.000  | se(CR0)=0.01170 p=0.000  N=962 G=96

@@ -1,0 +1,2 @@
+model,term,coef,se_cr1,ci_lo_cr1,ci_hi_cr1,p_cr1_tG1,se_cr0,ci_lo_cr0,ci_hi_cr0,p_cr0_normal,N,clusters,k_params,ss_factor,formula
+M1 two-way FE DiD,did,0.03945752756,0.01146298726,0.01670062059,0.06221443453,0.00085964882,0.01075586542,0.01837641872,0.06053863641,0.0002440100497,962,96,107,1.135807941,prop_attn ~ did + C(companyid) + C(year_f)

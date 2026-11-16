@@ -1,0 +1,38 @@
+M3 ROW COUNTS
+  full panel: rows = 962 (no rows dropped; every model on it uses all firm-years)
+  drop for the 2010-vs-2012 comparison: keep year_f in (2010, 2012) -> dropped 777 of 962 rows; remaining 185 rows, 96 firms
+  of the remaining rows: Italy 102, Greece 83
+  reason: the secondary question is defined on those two years only; no other row is excluded anywhere.
+  baseline M1 re-estimated in this script: did = +0.03946
+
+  FE vs 2x2 in the two-year subsample: difference = 0.000325 on all 185 rows; 4.16e-17 on the 178 rows of firms observed in BOTH 2010 and 2012 (7 firms observed in only one of the two years are the source of the gap).
+  M3d uses quota (the firm's own 0/1 policy indicator) instead of 1[year_f >= 2011]; the two columns differ only for companyid 58's missing 2011 row, so max|did - did_quota| = 0e+00 and the estimates coincide: +0.03946 vs M1 +0.03946. This is a check that the plan's calendar-time Post and the data's quota variable agree.
+
+HEADLINE COMPARISON (proportion units; 0.01 = 1 percentage point of report text)
+  M3a M1 + sustain                   did                        b=+0.02643  se(CR1)=0.00959  95%CI[+0.00739,+0.04547]  p=0.007  | se(CR0)=0.00899 p=0.003  N=962 G=96
+  M3a M1 + sustain (control)         sustain                    b=+0.11513  se(CR1)=0.01269  95%CI[+0.08994,+0.14032]  p=0.000  | se(CR0)=0.01190 p=0.000  N=962 G=96
+  M3b FE, post=2012 (full panel)     did2012                    b=+0.04148  se(CR1)=0.01236  95%CI[+0.01694,+0.06602]  p=0.001  | se(CR0)=0.01160 p=0.000  N=962 G=96
+  M3b 2x2, post=2012 (full panel)    italy:post2012             b=+0.04191  se(CR1)=0.01251  95%CI[+0.01707,+0.06676]  p=0.001  | se(CR0)=0.01243 p=0.001  N=962 G=96
+  M3b 2x2, post=2012 (Italy level)   italy                      b=-0.00020  se(CR1)=0.01665  95%CI[-0.03325,+0.03285]  p=0.990  | se(CR0)=0.01653 p=0.990  N=962 G=96
+  M3b 2x2, post=2012 (Post level)    post2012                   b=-0.01410  se(CR1)=0.00967  95%CI[-0.03330,+0.00510]  p=0.148  | se(CR0)=0.00961 p=0.142  N=962 G=96
+  M3c 2x2, 2010 vs 2012 only         italy:post2012             b=+0.03272  se(CR1)=0.01311  95%CI[+0.00670,+0.05874]  p=0.014  | se(CR0)=0.01293 p=0.011  N=185 G=96
+  M3c FE, 2010 vs 2012 only          did2012                    b=+0.03240  se(CR1)=0.01918  95%CI[-0.00568,+0.07047]  p=0.094  | se(CR0)=0.01312 p=0.014  N=185 G=96
+  M3d FE, quota-date treatment (extra) did_quota                  b=+0.03946  se(CR1)=0.01146  95%CI[+0.01670,+0.06221]  p=0.001  | se(CR0)=0.01076 p=0.000  N=962 G=96
+
+  criterion 3 (does the effect vanish with sustain?): M1 = +0.03946, M3a = +0.02643, change = -0.01303; still positive, p = 0.007.
+  sustain itself: +0.11513 (p = 1.57e-14), i.e. sustainability reports contain much more gender-equality text, but the DiD survives controlling for it.
+
+  small-sample correction note for M3c (2-year subsample, 96 firms):
+    CR1 factor here = 2.137 (k = 98 parameters, residual df = 87), so CR1 SE = 0.01918 vs CR0 SE = 0.01312.
+    p under CR1 + t(95) = 0.094; p under CR0 + normal = 0.014. The verdict on M3c-FE depends on which convention is used; the 2x2 version (only 4 parameters) does not have this problem.
+
+                               model           term      coef   se_cr1  ci_lo_cr1  ci_hi_cr1    p_cr1_tG1  p_cr0_normal   N  clusters  ss_factor
+                    M3a M1 + sustain            did  0.026431 0.009591   0.007391   0.045471 7.016262e-03  3.294290e-03 962        96   1.137138
+          M3a M1 + sustain (control)        sustain  0.115132 0.012688   0.089943   0.140320 1.573343e-14  3.795630e-22 962        96   1.137138
+      M3b FE, post=2012 (full panel)        did2012  0.041480 0.012361   0.016941   0.066019 1.138589e-03  3.482399e-04 962        96   1.135808
+     M3b 2x2, post=2012 (full panel) italy:post2012  0.041911 0.012515   0.017066   0.066756 1.164306e-03  7.468145e-04 962        96   1.013691
+    M3b 2x2, post=2012 (Italy level)          italy -0.000202 0.016646  -0.033249   0.032845 9.903436e-01  9.902521e-01 962        96   1.013691
+     M3b 2x2, post=2012 (Post level)       post2012 -0.014099 0.009671  -0.033300   0.005101 1.481821e-01  1.421620e-01 962        96   1.013691
+          M3c 2x2, 2010 vs 2012 only italy:post2012  0.032724 0.013107   0.006703   0.058745 1.425821e-02  1.139018e-02 185        96   1.027275
+           M3c FE, 2010 vs 2012 only        did2012  0.032399 0.019179  -0.005676   0.070474 9.444186e-02  1.352582e-02 185        96   2.137205
+M3d FE, quota-date treatment (extra)      did_quota  0.039458 0.011463   0.016701   0.062214 8.596488e-04  2.440100e-04 962        96   1.135808

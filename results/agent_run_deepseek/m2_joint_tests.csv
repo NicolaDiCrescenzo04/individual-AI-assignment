@@ -1,0 +1,4 @@
+test,terms,F,df1,df2,p
+joint test: 2007-2009 interaction coefficients all zero (pre-trends),it2007;it2008;it2009,0.5729255393,3,95,0.6341969106
+joint test: pre-period coefficients equal (2007=2008=2009),it2008=it2007;it2009=it2008,0.1954610612,2,95,0.8227852871
+joint test: 2011-2017 interaction coefficients all zero,it2011;it2012;it2013;it2014;it2015;it2016;it2017,2.123154269,7,95,0.04833478083

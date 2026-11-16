@@ -1,0 +1,70 @@
+SAMPLE AUDIT — data/raw/data.csv, read only
+rows = 962, raw columns = 8 (derived columns added in memory, file untouched)
+firms = 96, years = 2007..2017
+filters applied = none; rows dropped = 0; rows used = 962
+exact zeros in prop_attn retained: 336
+missing prop_attn: 0
+missing pct_rev_change: 201 (variable not used in any model)
+
+COUNTRY INFERENCE (no country column exists)
+rule: Italy = firm with any quota==1. Result: 52 Italian firms, 44 Greek firms.
+firms with both quota values (0 and 1) in the panel: 52
+Italian firm-years before 2011 with quota==1: 0
+Italian firm-years from 2011 on with quota==0: 0
+  -> no Italian firm is coded quota==0 after 2010, including companyid 58, whose 2011 row is simply absent 
+     (quota: 2010=0, 2011=missing, 2012=1).
+Italian firm-years: 519, Greek firm-years: 443
+CHECK WOULD HAVE FAILED IF: the ever-quota==1 count were not 52, or any firm had quota==1 before 2011, or an Italian firm had quota==1 only from 2012 with a 2011 row present. Outcome: no failure (one firm, companyid 58, lacks a 2011 row and so starts quota==1 in 2012).
+
+ROWS PER YEAR (all firms)
+  2007: 71
+  2008: 86
+  2009: 94
+  2010: 94
+  2011: 93
+  2012: 91
+  2013: 93
+  2014: 85
+  2015: 85
+  2016: 86
+  2017: 84
+
+COUNTRY x YEAR MEANS OF prop_attn  (unit: share of report tokens = dict tokens / total tokens)
+  2007  Italy 0.0552 (n=39)   Greece 0.0449 (n=32)
+  2008  Italy 0.0589 (n=46)   Greece 0.0620 (n=40)
+  2009  Italy 0.0476 (n=52)   Greece 0.0605 (n=42)
+  2010  Italy 0.0506 (n=52)   Greece 0.0504 (n=42)
+  2011  Italy 0.0739 (n=51)   Greece 0.0667 (n=42)
+  2012  Italy 0.0781 (n=50)   Greece 0.0451 (n=41)
+  2013  Italy 0.0857 (n=50)   Greece 0.0496 (n=43)
+  2014  Italy 0.0740 (n=46)   Greece 0.0337 (n=39)
+  2015  Italy 0.0825 (n=45)   Greece 0.0452 (n=40)
+  2016  Italy 0.0821 (n=44)   Greece 0.0391 (n=42)
+  2017  Italy 0.1094 (n=44)   Greece 0.0468 (n=40)
+
+CELL MEANS (2x2 cells, same units)
+  Greece post 2011-2017  mean=0.0468 sd=0.0725 n=287 sustain_share=0.310
+  Greece pre 2007-2010   mean=0.0550 sd=0.0843 n=156 sustain_share=0.333
+  Italy post 2011-2017   mean=0.0833 sd=0.0922 n=330 sustain_share=0.430
+  Italy pre 2007-2010    mean=0.0527 sd=0.0848 n=189 sustain_share=0.365
+  crude difference-in-differences of those four means = +0.03878
+  (descriptive only; not the estimate — the models use firm and year fixed effects)
+
+SUSTAIN SHARE BY COUNTRY x YEAR
+  2007  Italy 0.359   Greece 0.250
+  2008  Italy 0.370   Greece 0.350
+  2009  Italy 0.346   Greece 0.357
+  2010  Italy 0.385   Greece 0.357
+  2011  Italy 0.392   Greece 0.381
+  2012  Italy 0.420   Greece 0.268
+  2013  Italy 0.420   Greece 0.302
+  2014  Italy 0.413   Greece 0.256
+  2015  Italy 0.400   Greece 0.300
+  2016  Italy 0.432   Greece 0.310
+  2017  Italy 0.545   Greece 0.350
+
+WITHIN-FIRM VARIATION OF prop_attn (sd across years, within firm)
+  mean of within-firm sd = 0.0383; firms with sd==0: 10
+  firm-years per firm: min=5, median=11.0, max=11
+
+wrote /Users/nicoladicrescenzo/Personale/individualAIassignment/results/agent_run_deepseek

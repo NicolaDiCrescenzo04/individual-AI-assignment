@@ -1,0 +1,24 @@
+M2 — event study, all 962 firm-years, no rows dropped; 2010 is the omitted reference year.
+Formula: prop_attn_it = a_i + lambda_t + sum_{k != 2010} b_k*(Italy_i x 1[year_f=k]) + e_it, with 96 firm dummies and 11 year dummies. SE clustered by companyid; main CI is CR1 + t(95).
+READING: each b_k is the Italy-minus-Greece gap in prop_attn in year k MINUS the same gap in 2010. It is a difference relative to the omitted year, not a level difference between the two countries. b_2010 = 0 by construction (se and CI are 0 in the table, not estimated).
+Unit: share of report tokens = dictionary tokens / total tokens (proportion units).
+Pre-trend criterion in plan.md point 2: the pre-period coefficients (2007, 2008, 2009) are the test.
+Joint zero test 2007-2009: F(3,95)=0.573, p=0.6342.
+Joint equality test 2007=2008=2009: F(2,95)=0.195, p=0.8228.
+Joint zero test 2011-2017: F(7,95)=2.123, p=0.0483.
+
+M2 event study 2007                it2007                     b=-0.00550  se(CR1)=0.01689  95%CI[-0.03902,+0.02802]  p=0.745  | se(CR0)=0.01576 p=0.727  N=962 G=96
+M2 event study 2008                it2008                     b=-0.00804  se(CR1)=0.01117  95%CI[-0.03022,+0.01415]  p=0.474  | se(CR0)=0.01043 p=0.441  N=962 G=96
+M2 event study 2009                it2009                     b=-0.01380  se(CR1)=0.01055  95%CI[-0.03475,+0.00715]  p=0.194  | se(CR0)=0.00985 p=0.161  N=962 G=96
+2010  (reference, coefficient set to 0)
+M2 event study 2011                it2011                     b=+0.00603  se(CR1)=0.01204  95%CI[-0.01788,+0.02993]  p=0.618  | se(CR0)=0.01124 p=0.592  N=962 G=96
+M2 event study 2012                it2012                     b=+0.03052  se(CR1)=0.01358  95%CI[+0.00357,+0.05748]  p=0.027  | se(CR0)=0.01267 p=0.016  N=962 G=96
+M2 event study 2013                it2013                     b=+0.03408  se(CR1)=0.01129  95%CI[+0.01167,+0.05649]  p=0.003  | se(CR0)=0.01053 p=0.001  N=962 G=96
+M2 event study 2014                it2014                     b=+0.03462  se(CR1)=0.01590  95%CI[+0.00305,+0.06618]  p=0.032  | se(CR0)=0.01484 p=0.020  N=962 G=96
+M2 event study 2015                it2015                     b=+0.03349  se(CR1)=0.01664  95%CI[+0.00045,+0.06654]  p=0.047  | se(CR0)=0.01554 p=0.031  N=962 G=96
+M2 event study 2016                it2016                     b=+0.03766  se(CR1)=0.01499  95%CI[+0.00790,+0.06741]  p=0.014  | se(CR0)=0.01399 p=0.007  N=962 G=96
+M2 event study 2017                it2017                     b=+0.05516  se(CR1)=0.02023  95%CI[+0.01500,+0.09533]  p=0.008  | se(CR0)=0.01888 p=0.003  N=962 G=96
+
+{'test': 'joint test: 2007-2009 interaction coefficients all zero (pre-trends)', 'terms': 'it2007;it2008;it2009', 'F': 0.572925539308305, 'df1': 3, 'df2': 95, 'p': 0.6341969106318073, 'q': 3}
+{'test': 'joint test: pre-period coefficients equal (2007=2008=2009)', 'terms': 'it2008=it2007;it2009=it2008', 'F': 0.19546106123816318, 'df1': 2, 'df2': 95, 'p': 0.8227852870575426, 'q': 2}
+{'test': 'joint test: 2011-2017 interaction coefficients all zero', 'terms': 'it2011;it2012;it2013;it2014;it2015;it2016;it2017', 'F': 2.123154269114791, 'df1': 7, 'df2': 95, 'p': 0.048334780827702796, 'q': 7}

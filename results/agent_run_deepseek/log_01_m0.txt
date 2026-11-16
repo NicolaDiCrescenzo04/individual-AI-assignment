@@ -1,0 +1,9 @@
+                   model       term      coef   se_cr1  ci_lo_cr1  ci_hi_cr1  p_cr1_tG1   N  clusters
+ M0 2x2 DiD (pooled OLS) italy:post  0.038785 0.011571   0.015813   0.061757   0.001154 962        96
+M0 2x2 DiD (Italy level)      italy -0.002213 0.016386  -0.034743   0.030318   0.892861 962        96
+ M0 2x2 DiD (Post level)       post -0.008197 0.008458  -0.024989   0.008594   0.334921 962        96
+  M0 2x2 DiD (intercept)  Intercept  0.054955 0.011777   0.031574   0.078337   0.000010 962        96
+
+M0 DiD (italy:post) = +0.03878 proportion units = +3.878 percentage points of report text.
+cell means (check that M0 is the same thing as the 4-cell means): {'italy=0,post=0': 0.05496, 'italy=0,post=1': 0.04676, 'italy=1,post=0': 0.05274, 'italy=1,post=1': 0.08333}
+4-cell-mean DiD = 0.03878

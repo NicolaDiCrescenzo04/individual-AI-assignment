@@ -1,0 +1,11 @@
+M1 — main estimate: two-way fixed-effects DiD, all 962 firm-years, no rows dropped.
+Formula: prop_attn_it = a_i + lambda_t + b*(Italy_i x Post_t) + e_it, estimated by OLS with 96 firm dummies (a_i), 11 year dummies (lambda_t) and the interaction 'did' = Italy_i x 1[year_f >= 2011].
+The Italy_i main effect is absorbed by the firm dummies, the Post_t main effect by the year dummies.
+Unit: share of report tokens = dictionary tokens / total tokens; b is in proportion units (0.01 = 1 percentage point of report text).
+The coefficient that answers the question is 'did'.
+SE clustered by companyid; main CI uses CR1 scaling and t(G-1) critical values, the sensitivity column uses CR0 scaling and normal critical values. See choices.md.
+Cross-check: linearmodels PanelOLS with entity+time effects gives coef=0.0394575276, se=0.0114090593. The coefficient is identical (|diff| < 1e-15); its SE is 0.5% smaller because its small-sample factor is G/(G-1)*N/(N-98) = 1.125146 against my CR1 factor G/(G-1)*(N-1)/(N-k) = 1.135808. I use the CR1 factor throughout (Stata vce(cluster) convention); the choice does not change any significance verdict in M0/M1/M3a-b.
+
+Columns: coef; se_cr1 = cluster SE with small-sample factor G/(G-1)*(N-1)/(N-k), t(G-1) inference (main); se_cr0 = same sandwich without that factor, normal inference (sensitivity).
+
+M1 two-way FE DiD                  did                        b=+0.03946  se(CR1)=0.01146  95%CI[+0.01670,+0.06221]  p=0.001  | se(CR0)=0.01076 p=0.000  N=962 G=96

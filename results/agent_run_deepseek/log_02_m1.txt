@@ -1,0 +1,8 @@
+cross-check linearmodels PanelOLS: coef=0.0394575276 se=0.0114090593  (statsmodels: 0.0394575276 / 0.0114629873)
+coef difference = 1.3183898417423734e-16
+linearmodels default SE / statsmodels CR1 SE = 0.9952954720364526
+linearmodels variance / CR0 variance = 1.1251461988304143 -> matches G/(G-1)*N/(N-k) with k = [98] (my CR1 factor is 1.135808 )
+M1 two-way FE DiD                  did                        b=+0.03946  se(CR1)=0.01146  95%CI[+0.01670,+0.06221]  p=0.001  | se(CR0)=0.01076 p=0.000  N=962 G=96
+
+post-estimation: fitted firm effect + year effect range = -0.02594 to 0.33381
+R2 = 0.687  adj R2 = 0.6481

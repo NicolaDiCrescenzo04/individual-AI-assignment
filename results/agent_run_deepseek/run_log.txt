@@ -1,0 +1,11 @@
+run: 2026-11-16 13:43:39 local
+interpreter: Python 3.14.6
+random seed: 20261116 (no stochastic step in this run)
+model calls: none. This analysis makes no LLM/API calls, so there is no prompt/output to log.
+agent model: DeepSeek V4.1 Flash Free (plan.md names GLM-5.3-Flash Free; see choices.md)
+load(): rows in=962, rows out=962, dropped=0 (no filter applied); italy firms=52, greece firms=44
+load(): rows in=962, rows out=962, dropped=0 (no filter applied); italy firms=52, greece firms=44
+load(): rows in=962, rows out=962, dropped=0 (no filter applied); italy firms=52, greece firms=44
+M1: N=962, clusters=96, k=107, ss_factor=1.135808
+load(): rows in=962, rows out=962, dropped=0 (no filter applied); italy firms=52, greece firms=44
+load(): rows in=962, rows out=962, dropped=0 (no filter applied); italy firms=52, greece firms=44
