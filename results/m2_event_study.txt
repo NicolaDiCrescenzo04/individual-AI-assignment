@@ -1,0 +1,160 @@
+M2 event study (plan.md) on data/raw/data.csv
+Script: scripts/m2_event_study.py | seed: 20261116 (no stochastic step; logged per AGENTS.md)
+Run date: 2026-11-16
+No LLM/model API is called by this pipeline; 'model' below = statistical regression.
+
+Libraries used
+  pandas 3.0.3, numpy 2.4.6, scipy 1.18.0
+  statsmodels 0.14.6: OLS with manual Italy x year dummies + C(companyid) + C(year_f)
+  matplotlib 3.11.0: figure only
+
+Model formula (exactly as estimated)
+  M2: prop_attn ~ ev_2007 + ev_2008 + ev_2009 + ev_2011 + ... + ev_2017
+      + C(companyid) + C(year_f)
+  ev_k = Italy_i x 1[year_f = k], built for k in 2007..2017 EXCEPT k = 2010.
+  2010 omitted (plan.md): beta_2010 = 0 by construction; every beta_k is
+  the Italy-Greece difference in year k RELATIVE TO 2010.
+
+Units (formulas from data/raw/metadata.txt)
+  prop_attn: (report tokens matching a curated gender-equality dictionary)
+             / (total tokens). Unit: proportion (0-1). Used as-is.
+  ev_k:      binary 0/1. beta_k unit: proportion of tokens, difference vs 2010.
+  italy:     inferred from quota (below); quota = 1 for Italian firm-years from
+             2011 onward, else 0 (metadata.txt).
+
+## Load
+rows read: 962, columns: 8
+dtypes cast to int: quota, companyid, year, sustain, year_f (floats in file, integer codes)
+rows after dtype cast: 962 (no filter)
+
+## Integrity checks (reason: confirm panel structure before any derivation)
+duplicate (companyid, year_f) rows: 0
+company <-> companyid is 1:1 for all rows: True
+missing prop_attn values: 0
+missing quota values: 0
+All integrity checks passed.
+
+## Derivation of italy (Italy_i) - same gate as scripts/m0_m1_did.py
+No country column exists. italy_i = 1 if firm i has quota = 1 in ANY row, else 0.
+rows after deriving italy and post: 962 (column derivation only, no filter)
+firms classified Italian (ever quota=1): 52 (metadata: 52); Greek: 44 (metadata: 44)
+rows where (italy==1 & post==1) != (quota==1): 0
+rows of Greek-classified firms with quota=1: 0
+Verification PASSED: italy x post reproduces quota in all rows; groups match metadata (52/44).
+
+## Construction of the Italy x year dummies ev_k (plan.md M2)
+event dummies built: 10 -> ['ev_2007', 'ev_2008', 'ev_2009', 'ev_2011', 'ev_2012', 'ev_2013', 'ev_2014', 'ev_2015', 'ev_2016', 'ev_2017']
+ev_2010 NOT created: 2010 is the omitted reference year (plan.md)
+rows after building ev_k: 962 (column derivation only, no filter)
+Nesting identity TESTED row by row: quota == sum(ev_2011..ev_2017): True
+
+Per-year firm-years by group (composition of the unbalanced panel; counts only, no filter):
+  year_f   italy  greece
+    2007      39      32
+    2008      46      40
+    2009      52      42
+    2010      52      42
+    2011      51      42
+    2012      50      41
+    2013      50      43
+    2014      46      39
+    2015      45      40
+    2016      44      42
+    2017      44      40
+total: 519 Italian + 443 Greek = 962 firm-years
+NOTE: firm 58 has no 2011 row (known gap, kept), so ev_2011 switches on for 51 of 52 Italian firm-years; every other ev_k switches on for 52.
+
+## Clustering and confidence intervals (same approach as scripts/m0_m1_did.py)
+standard errors clustered by companyid; clusters G = 96;
+manual CI method (label: 't(G-1) CI'): 95% CI = coef +/- t(df=95) x clustered SE;
+critical value t(0.975, 95) = 1.985251 (scipy.stats.t.ppf)
+statsmodels' own conf_int() is printed alongside and labelled 'statsmodels CI'
+(normal approximation, use_t=False). The FIGURE uses the t(G-1) CI; both are
+printed so the difference is visible, not hidden.
+
+## M2 estimation: prop_attn ~ ev_k (k != 2010) + C(companyid) + C(year_f)
+statsmodels cov_kwds (correction actually applied, read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (cluster)'}
+N (firm-years): 962; design columns K = 116 (intercept + 10 ev_k + 95 firm dummies + 10 year dummies)
+design matrix rank: 116 of 116 columns -> full rank: True
+df_resid = N - K = 846
+
+M1 re-estimated on the same 962 rows for the nesting test
+  (reference: results/m0_m1_did.txt; quota coef here: 0.039458,
+   clustered SE 0.011463)
+
+### M2 coefficients (clustered by companyid); all relative to 2010
+term                coef      cl. SE   sm CI low  sm CI high     t95 low    t95 high
+ev_2007        -0.005502    0.016885   -0.038596    0.027593   -0.039023    0.028020  PRE 
+ev_2008        -0.008038    0.011174   -0.029938    0.013863   -0.030221    0.014146  PRE 
+ev_2009        -0.013799    0.010554   -0.034484    0.006886   -0.034751    0.007153  PRE 
+ev_2011         0.006027    0.012042   -0.017575    0.029629   -0.017880    0.029934  POST
+ev_2012         0.030523    0.013576    0.003913    0.057132    0.003570    0.057475  POST
+ev_2013         0.034078    0.011287    0.011956    0.056200    0.011671    0.056485  POST
+ev_2014         0.034618    0.015900    0.003454    0.065782    0.003052    0.066184  POST
+ev_2015         0.033494    0.016645    0.000870    0.066117    0.000449    0.066538  POST
+ev_2016         0.037655    0.014988    0.008279    0.067032    0.007900    0.067411  POST
+ev_2017         0.055163    0.020231    0.015511    0.094815    0.014999    0.095327  POST
+N (firm-years): 962; firms (clusters): 96
+beta_2010 = 0 by construction (omitted reference year, plan.md).
+Reading (plan.md): beta_k = Italy-Greece difference in year k relative to 2010,
+in prop_attn units. PRE rows (2007-2009) are the pre-trend placebos; POST rows are
+the dynamic effect after the 2011 law. Associations, not causal claims.
+
+### Pre-trend joint test: PRE event-study coefficients = 0
+Restrictions tested (H0):
+  beta_2007 = 0
+  beta_2008 = 0
+  beta_2009 = 0
+q (restrictions) = 3
+Wald chi2 = 1.718777  (chi2(q) p = 0.632767)
+F = W/q = 0.572926
+  p, F(q, G-1) = F(3, 95) [conservative, matches t(95) CIs]: 0.634197; crit F(0.95; 3, 95) = 2.700409
+  p, F(q, df_resid) = F(3, 846) [statsmodels' own wald_test]: 0.634197 (F = 0.572926)
+statsmodels' wald_test uses the same clustered covariance (cov_params) with
+df_resid = N - K as its F denominator; the G-1 version is printed for consistency
+with the t(G-1) confidence intervals. Both are shown so the difference is visible.
+
+### Nesting test: M2 reduces to M1 (single quota coefficient)
+Restrictions tested (H0):
+  beta_2007 = 0  (pre years)
+  beta_2008 = 0  (pre years)
+  beta_2009 = 0  (pre years)
+  beta_2011 = beta_2012  (post years equal)
+  beta_2011 = beta_2013  (post years equal)
+  beta_2011 = beta_2014  (post years equal)
+  beta_2011 = beta_2015  (post years equal)
+  beta_2011 = beta_2016  (post years equal)
+  beta_2011 = beta_2017  (post years equal)
+q (restrictions) = 9
+Wald chi2 = 8.866768  (chi2(q) p = 0.449663)
+F = W/q = 0.985196
+  p, F(q, G-1) = F(9, 95) [conservative, matches t(95) CIs]: 0.457435; crit F(0.95; 9, 95) = 1.979923
+  p, F(q, df_resid) = F(9, 846) [statsmodels' own wald_test]: 0.457435 (F = 0.985196)
+statsmodels' wald_test uses the same clustered covariance (cov_params) with
+df_resid = N - K as its F denominator; the G-1 version is printed for consistency
+with the t(G-1) confidence intervals. Both are shown so the difference is visible.
+
+Reading (plan.md link): H0 of the nesting test = the single Post_2011 dummy of M1
+summarises the whole post-2011 path, i.e. beta_2011 = ... = beta_2017 and no pre-2011
+differences. Rejection says the dynamic path (or pre-trends) departs from M1;
+failure to reject says M1 is not rejected by the data on this test. Associations,
+not causal claims; failure to reject is not proof, only absence of evidence here.
+
+## Verification of the nesting in code (restricted least squares, OLS geometry)
+b_r = b - (X'X)^-1 R' [R (X'X)^-1 R']^-1 (Rb), restrictions = the 9 above,
+UNCLUSTERED (X'X)^-1 by construction (RLS is the OLS projection onto M1's space).
+restricted post coefficients, all equal under R: 0.039458, 0.039458, 0.039458, 0.039458, 0.039458, 0.039458, 0.039458
+spread across the 7 restricted post coefficients: 6.939e-18 -> equal: True
+restricted PRE coefficients all = 0: max |b_r(pre)| = 1.735e-18 -> reproduced: True
+restricted common post effect = mean of b_r(post ev_k) = 0.0394575276 vs
+M1 quota coefficient = 0.0394575276; abs diff = 1.388e-17 -> reproduced: True
+fitted values, RLS(M2 with 9 restrictions) vs M1: max |diff| = 2.165e-15 -> reproduced: True
+All three identities hold to machine precision: M1 is exactly M2 with the 9
+restrictions imposed (this corrects the earlier claim that M1 and M2 span the same
+column space - they do not; M1's space is a strict subspace of M2's).
+
+## Figure
+CI shown in the figure: manual t(G-1) = t(95) (see 'Clustering and confidence
+intervals' above); the statsmodels normal-approximation CIs are in the table/CSV.
+saved: results/m2_event_study.png
+
