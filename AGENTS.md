@@ -15,3 +15,4 @@
 - When significance depends on a small-sample correction, report the result under each standard convention and say which one is which.
 - Before calling something verified, say what result of the check would have proved you wrong.
 - Event-study coefficients are relative to the omitted year: describe them that way, never as a level difference between groups.
+- Run every script with uv run so all results come from the project environment.
