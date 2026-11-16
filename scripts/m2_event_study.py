@@ -38,6 +38,15 @@ statsmodels' wald_test uses df_resid_inference = G - 1 as its F
 denominator, NOT df_resid = N - K. An earlier run mislabelled this;
 the label is now tested against the returned p-value at run time.
 
+Direction check (rewritten): the previous text of this file and
+results/agent_run_deepseek/summary.md made OPPOSITE, untested claims about
+which way a pre-2010 drift would bias the post-2011 estimate. The direction
+paragraph is now based only on a dedicated test estimated on the 2007-2010
+rows: prop_attn ~ italy x (year_f - 2010) + firm FE + year FE, clustered by
+companyid, and it states only what that test supports. The results that
+would have refuted each of the two contradictory claims are printed BEFORE
+the estimate is read (AGENTS.md).
+
 No causal claims: results are associations under the design in plan.md.
 """
 
@@ -373,14 +382,110 @@ if flag:
     p("  (c) a mild gradual pre-trend (Italian firms' gender-equality attention drifting")
     p("      relative to Greek firms before the law) - the reading that would most")
     p("      directly weaken the design.")
-    p("Direction check: the PRE coefficients move AWAY from zero (more negative) as 2010")
-    p("approaches, opposite in sign to the post-2011 estimates; had such a drift")
-    p("continued, the post-2011 gap measured against it would be LARGER than estimated,")
-    p("i.e. the pattern works against, not in favour of, the estimated post-law")
-    p("difference.")
-    p("These data cannot distinguish (a)-(c). Associations, not causal claims.")
+    p("These data cannot distinguish (a)-(c) from the coefficient pattern alone; the linear")
+    p("differential-trend test below tests the drift question directly. Associations, not")
+    p("causal claims.")
 else:
     p("Criterion not triggered: no same-sign growing pattern among the PRE coefficients.")
+p()
+
+# --- pre-period differential trend test (input to the direction check) ------
+p("## Pre-period differential trend test (2007-2010 rows only) - input to the direction check")
+p("Why: two contradictory claims about the DIRECTION of the bias a pre-2010 drift would")
+p("imply were previously written without a test -")
+p("  claim A (previous version of this file): had the pre-2010 drift continued, the")
+p("    post-2011 gap would have been LARGER than estimated;")
+p("  claim B (results/agent_run_deepseek/summary.md): part of the post-2011 gap would")
+p("    have appeared without any law.")
+p("Refutation conditions, fixed BEFORE reading the estimate (AGENTS.md):")
+p("  - claim A needs the Italy-Greece gap to have been FALLING toward 2010 and to keep")
+p("    falling afterwards (negative differential trend). A significantly POSITIVE slope")
+p("    would have proved it wrong.")
+p("  - claim B needs the gap to have been RISING toward 2010 and to keep rising")
+p("    afterwards (positive differential trend). A significantly NEGATIVE slope would")
+p("    have proved it wrong.")
+p("  - a slope not distinguishable from zero supports NEITHER claim.")
+n_all = len(df)
+df_pre = df[df["year_f"] <= BASELINE_YEAR].copy()
+p(f"filter (reason: the drift question concerns the pre period only; the M2 estimates")
+p(f"above are untouched and keep all rows): {n_all} -> {len(df_pre)} rows "
+  f"({n_all - len(df_pre)} post-2011 rows excluded from THIS model only)")
+df_pre["year_c"] = df_pre["year_f"] - BASELINE_YEAR
+groups_pre = df_pre["companyid"].to_numpy()
+G_pre = int(len(np.unique(groups_pre)))
+p("Model formula (exactly as estimated): prop_attn ~ italy:year_c + C(companyid) + C(year_f)")
+p("  written in full: prop_attn ~ italy + (year_f - 2010) + italy x (year_f - 2010)")
+p("  + firm FE + year FE. The italy main effect is time-invariant (absorbed by the firm")
+p("  FE) and the (year_f - 2010) main effect is collinear with the year FE, so the")
+p("  estimable slope term is italy:year_c. Slope unit: prop_attn = (dictionary tokens)")
+p("  / (total tokens) (metadata.txt), i.e. proportion of report text, per year of")
+p("  (year_f - 2010), differential Italy vs Greece.")
+m_pre = smf.ols("prop_attn ~ italy:year_c + C(companyid) + C(year_f)", data=df_pre).fit(
+    cov_type="cluster", cov_kwds={"groups": groups_pre}
+)
+K_pre = int(m_pre.model.exog.shape[1])
+rank_pre = int(np.linalg.matrix_rank(m_pre.model.exog))
+p(f"N (firm-years): {len(df_pre)}; firms (clusters): {G_pre}; design columns K = {K_pre}; "
+  f"rank {rank_pre} of {K_pre} -> full rank: {rank_pre == K_pre}")
+if rank_pre != K_pre:
+    raise SystemExit("Pre-period trend design is rank deficient - stopping.")
+slope = float(m_pre.params["italy:year_c"])
+se_slope = float(m_pre.bse["italy:year_c"])
+t_slope = slope / se_slope
+p_norm = float(m_pre.pvalues["italy:year_c"])  # statsmodels default: normal, use_t=False
+p_t = float(2.0 * scipy.stats.t.sf(abs(t_slope), df=G_pre - 1))  # t(G-1), matches the CI convention above
+crit_pre = float(scipy.stats.t.ppf(1 - ALPHA / 2, df=G_pre - 1))
+lo_t, hi_t = slope - crit_pre * se_slope, slope + crit_pre * se_slope
+sm_lo, sm_hi = (float(v) for v in m_pre.conf_int(alpha=ALPHA).loc["italy:year_c"])
+p(f"slope (italy:year_c) = {slope:+.6f} per year; clustered SE = {se_slope:.6f}; t = {t_slope:+.4f}")
+p(f"  p under t(G-1) = t({G_pre - 1}) [matches the t(95) CI convention above]: {p_t:.6f}")
+p(f"  p under the normal approximation (statsmodels default, use_t=False): {p_norm:.6f}")
+p(f"  95% CI t({G_pre - 1}): [{lo_t:+.6f}, {hi_t:+.6f}]; statsmodels CI: [{sm_lo:+.6f}, {sm_hi:+.6f}]")
+p("IF the fitted linear trend had continued after 2010, the counterfactual no-law")
+p(f"Italy-Greece gap relative to 2010 would be slope x (k - 2010): "
+  f"2011: {slope * (POST_YEAR - BASELINE_YEAR):+.6f}; "
+  f"2017: {slope * (2017 - BASELINE_YEAR):+.6f}.")
+sig_pos = bool(slope > 0 and p_t < ALPHA)
+sig_neg = bool(slope < 0 and p_t < ALPHA)
+p("Direction check (rewritten; states only what this test supports):")
+if sig_pos:
+    p(f"the differential pre-2010 trend is significantly POSITIVE ({slope:+.6f}/yr, "
+      f"p = {p_t:.6f} under t({G_pre - 1})): the Italy-Greece gap was rising toward 2010,")
+    p("so a continued drift would have put part of the post-2011 gap in place without any")
+    p("law (claim B's direction); claim A's direction (post-2011 gap LARGER than estimated)")
+    p("is the result that would have proved it wrong, and the opposite of it was found.")
+    p("Associations, not causal claims.")
+elif sig_neg:
+    p(f"the differential pre-2010 trend is significantly NEGATIVE ({slope:+.6f}/yr, "
+      f"p = {p_t:.6f} under t({G_pre - 1})): the Italy-Greece gap was falling toward 2010,")
+    p("so a continued drift would have made the true post-2011 gap LARGER than estimated")
+    p("(claim A's direction); claim B's direction (part of the gap without any law) is the")
+    p("result that would have proved it wrong, and the opposite of it was found.")
+    p("Associations, not causal claims.")
+else:
+    p(f"the fitted differential pre-2010 trend is {slope:+.6f} per year (clustered SE "
+      f"{se_slope:.6f}), not distinguishable from zero at the 5% level under the "
+      f"t({G_pre - 1}) convention (p = {p_t:.6f})"
+      + (f" and under the normal approximation (p = {p_norm:.6f})." if p_norm >= ALPHA
+         else f", while the normal approximation disagrees (p = {p_norm:.6f} < 0.05)."))
+    p("The data therefore do NOT support extrapolating a pre-2010 drift in either direction:")
+    p("NEITHER claim A (a continued drift would have made the post-2011 gap LARGER than")
+    p("estimated) NOR claim B (part of the post-2011 gap would have appeared without any")
+    p("law) is supported by this test. The direction of the bias a pre-trend would induce")
+    p("is undetermined here (I am not sure); the sign of the point estimate alone carries")
+    p("no evidential weight at this p-value. Associations, not causal claims.")
+csv_rows.append({
+    "model": "Pre-period differential trend (2007-2010 rows only)",
+    "term": "italy:year_c",
+    "coef": slope,
+    "se_clustered": se_slope,
+    "ci95_statsmodels_low": sm_lo,
+    "ci95_statsmodels_high": sm_hi,
+    "ci95_tGm1_low": lo_t,
+    "ci95_tGm1_high": hi_t,
+    "n_firm_years": len(df_pre),
+    "n_firms_clusters": G_pre,
+})
 p()
 
 # --- nesting test: M2 reduces to M1 (9 restrictions) -------------------------

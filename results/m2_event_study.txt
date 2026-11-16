@@ -4,9 +4,9 @@ Run date: 2026-11-16
 No LLM/model API is called by this pipeline; 'model' below = statistical regression.
 
 Libraries used
-  pandas 3.0.3, numpy 2.4.6, scipy 1.18.0
-  statsmodels 0.14.6: OLS with manual Italy x year dummies + C(companyid) + C(year_f)
-  matplotlib 3.11.0: figure only
+  pandas 3.1.1, numpy 2.5.4, scipy 1.18.1
+  statsmodels 0.15.0: OLS with manual Italy x year dummies + C(companyid) + C(year_f)
+  matplotlib 3.11.2: figure only
 
 Model formula (exactly as estimated)
   M2: prop_attn ~ ev_2007 + ev_2008 + ev_2009 + ev_2011 + ... + ev_2017
@@ -73,7 +73,7 @@ statsmodels' own conf_int() is printed alongside and labelled 'statsmodels CI'
 printed so the difference is visible, not hidden.
 
 ## M2 estimation: prop_attn ~ ev_k (k != 2010) + C(companyid) + C(year_f)
-statsmodels cov_kwds (correction actually applied, read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (cluster)'}
+statsmodels cov_kwds (correction actually applied, read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
 N (firm-years): 962; design columns K = 116 (intercept + 10 ev_k + 95 firm dummies + 10 year dummies)
 design matrix rank: 116 of 116 columns -> full rank: True
 df_resid = N - K = 846
@@ -153,12 +153,49 @@ reject (p = 0.634197). What the pattern could mean:
   (c) a mild gradual pre-trend (Italian firms' gender-equality attention drifting
       relative to Greek firms before the law) - the reading that would most
       directly weaken the design.
-Direction check: the PRE coefficients move AWAY from zero (more negative) as 2010
-approaches, opposite in sign to the post-2011 estimates; had such a drift
-continued, the post-2011 gap measured against it would be LARGER than estimated,
-i.e. the pattern works against, not in favour of, the estimated post-law
-difference.
-These data cannot distinguish (a)-(c). Associations, not causal claims.
+These data cannot distinguish (a)-(c) from the coefficient pattern alone; the linear
+differential-trend test below tests the drift question directly. Associations, not
+causal claims.
+
+## Pre-period differential trend test (2007-2010 rows only) - input to the direction check
+Why: two contradictory claims about the DIRECTION of the bias a pre-2010 drift would
+imply were previously written without a test -
+  claim A (previous version of this file): had the pre-2010 drift continued, the
+    post-2011 gap would have been LARGER than estimated;
+  claim B (results/agent_run_deepseek/summary.md): part of the post-2011 gap would
+    have appeared without any law.
+Refutation conditions, fixed BEFORE reading the estimate (AGENTS.md):
+  - claim A needs the Italy-Greece gap to have been FALLING toward 2010 and to keep
+    falling afterwards (negative differential trend). A significantly POSITIVE slope
+    would have proved it wrong.
+  - claim B needs the gap to have been RISING toward 2010 and to keep rising
+    afterwards (positive differential trend). A significantly NEGATIVE slope would
+    have proved it wrong.
+  - a slope not distinguishable from zero supports NEITHER claim.
+filter (reason: the drift question concerns the pre period only; the M2 estimates
+above are untouched and keep all rows): 962 -> 345 rows (617 post-2011 rows excluded from THIS model only)
+Model formula (exactly as estimated): prop_attn ~ italy:year_c + C(companyid) + C(year_f)
+  written in full: prop_attn ~ italy + (year_f - 2010) + italy x (year_f - 2010)
+  + firm FE + year FE. The italy main effect is time-invariant (absorbed by the firm
+  FE) and the (year_f - 2010) main effect is collinear with the year FE, so the
+  estimable slope term is italy:year_c. Slope unit: prop_attn = (dictionary tokens)
+  / (total tokens) (metadata.txt), i.e. proportion of report text, per year of
+  (year_f - 2010), differential Italy vs Greece.
+N (firm-years): 345; firms (clusters): 96; design columns K = 100; rank 100 of 100 -> full rank: True
+slope (italy:year_c) = +0.000699 per year; clustered SE = 0.005663; t = +0.1234
+  p under t(G-1) = t(95) [matches the t(95) CI convention above]: 0.902035
+  p under the normal approximation (statsmodels default, use_t=False): 0.901774
+  95% CI t(95): [-0.010543, +0.011941]; statsmodels CI: [-0.010400, +0.011798]
+IF the fitted linear trend had continued after 2010, the counterfactual no-law
+Italy-Greece gap relative to 2010 would be slope x (k - 2010): 2011: +0.000699; 2017: +0.004892.
+Direction check (rewritten; states only what this test supports):
+the fitted differential pre-2010 trend is +0.000699 per year (clustered SE 0.005663), not distinguishable from zero at the 5% level under the t(95) convention (p = 0.902035) and under the normal approximation (p = 0.901774).
+The data therefore do NOT support extrapolating a pre-2010 drift in either direction:
+NEITHER claim A (a continued drift would have made the post-2011 gap LARGER than
+estimated) NOR claim B (part of the post-2011 gap would have appeared without any
+law) is supported by this test. The direction of the bias a pre-trend would induce
+is undetermined here (I am not sure); the sign of the point estimate alone carries
+no evidential weight at this p-value. Associations, not causal claims.
 
 ### Nesting test: M2 reduces to M1 (single quota coefficient)
 Restrictions tested (H0):
@@ -194,11 +231,11 @@ not causal claims; failure to reject is not proof, only absence of evidence here
 b_r = b - (X'X)^-1 R' [R (X'X)^-1 R']^-1 (Rb), restrictions = the 9 above,
 UNCLUSTERED (X'X)^-1 by construction (RLS is the OLS projection onto M1's space).
 restricted post coefficients, all equal under R: 0.039458, 0.039458, 0.039458, 0.039458, 0.039458, 0.039458, 0.039458
-spread across the 7 restricted post coefficients: 6.939e-18 -> equal: True
+spread across the 7 restricted post coefficients: 0.000e+00 -> equal: True
 restricted PRE coefficients all = 0: max |b_r(pre)| = 1.735e-18 -> reproduced: True
 restricted common post effect = mean of b_r(post ev_k) = 0.0394575276 vs
-M1 quota coefficient = 0.0394575276; abs diff = 1.388e-17 -> reproduced: True
-fitted values, RLS(M2 with 9 restrictions) vs M1: max |diff| = 2.165e-15 -> reproduced: True
+M1 quota coefficient = 0.0394575276; abs diff = 1.388e-16 -> reproduced: True
+fitted values, RLS(M2 with 9 restrictions) vs M1: max |diff| = 1.180e-15 -> reproduced: True
 All three identities hold to machine precision: M1 is exactly M2 with the 9
 restrictions imposed (this corrects the earlier claim that M1 and M2 span the same
 column space - they do not; M1's space is a strict subspace of M2's).
