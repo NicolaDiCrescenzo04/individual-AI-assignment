@@ -1,0 +1,18 @@
+M3(c) — Variant of the secondary question: full panel, Post redefined as year_f >= 2012 (2010 still the conceptual baseline), SEs clustered by companyid
+Formula (full): prop_attn_it = alpha_i + lambda_t + beta*(Italy_i x 1[year_f >= 2012]) + eps_it
+Term whose coefficient answers the question: did12full (Italy x Post>=2012)
+N (firm-years) = 962    firms (clusters) = 96    parameters k = 107
+CR1 small-sample correction factor G/(G-1)*(n-1)/(n-k) = 1.135808
+Covariance check vs manual cluster sandwich: max |dSE| CR1 = 1.182e-15, CR0 = 1.108e-15
+
+Two cluster conventions (AGENTS.md):
+  S = CR1 with Stata-like correction, 95% CI uses t with G-1 df
+  P = CR0, no correction factor, 95% CI uses standard normal z
+
+term                coef      SE(S)   CI(S) low  CI(S) high      p(S)      SE(P)   CI(P) low  CI(P) high      p(P)
+did12full        0.04148    0.01236     0.01694     0.06602    0.0011    0.01160     0.01875     0.06421    0.0003
+
+R-squared (same point estimates for S and P) = 0.6892
+prop_attn unit: share of report tokens on gender-equality topics (= dictionary tokens / total tokens); coef x 100 = percentage points.
+
+This is the same quantity as event-study beta_2012 in m2_event_study.txt, which uses all years in the year fixed effects.

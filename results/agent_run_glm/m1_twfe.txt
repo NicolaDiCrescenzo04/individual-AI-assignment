@@ -1,0 +1,21 @@
+M1 — Two-way fixed effects DiD (firm FE + year FE), SEs clustered by companyid
+Formula (full): prop_attn_it = alpha_i + lambda_t + beta*(Italy_i x Post_t) + eps_it  (Italy_i and Post_t absorbed by the fixed effects)
+Term whose coefficient answers the question: did (Italy x Post): extra post-2011 change in Italian firms relative to Greek firms, each firm compared with itself over time
+N (firm-years) = 962    firms (clusters) = 96    parameters k = 107
+CR1 small-sample correction factor G/(G-1)*(n-1)/(n-k) = 1.135808
+Covariance check vs manual cluster sandwich: max |dSE| CR1 = 1.285e-15, CR0 = 1.206e-15
+
+Two cluster conventions (AGENTS.md):
+  S = CR1 with Stata-like correction, 95% CI uses t with G-1 df
+  P = CR0, no correction factor, 95% CI uses standard normal z
+
+term                coef      SE(S)   CI(S) low  CI(S) high      p(S)      SE(P)   CI(P) low  CI(P) high      p(P)
+did              0.03946    0.01146     0.01670     0.06221    0.0009    0.01076     0.01838     0.06054    0.0002
+
+R-squared (same point estimates for S and P) = 0.6870
+prop_attn unit: share of report tokens on gender-equality topics (= dictionary tokens / total tokens); coef x 100 = percentage points.
+
+Magnitude (script: run_analysis.py):
+  beta_M1 = 0.03946 share of report text = 3.95 percentage points
+  Italy pre-2011 mean prop_attn = 0.05274 (see descriptives_pre_post.csv) = 5.27 percentage points
+  beta_M1 as a share of Italy's pre-2011 mean level = 0.748

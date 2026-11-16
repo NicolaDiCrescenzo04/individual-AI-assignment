@@ -1,0 +1,18 @@
+M3(b) — Secondary question: 2012 vs 2010 only (sample = firm-years in 2010 or 2012), SEs clustered by companyid
+Formula (full): prop_attn_it = alpha + gamma*Italy_i + delta*1[year_f = 2012] + beta*(Italy_i x 1[year_f = 2012]) + eps_it, estimated on the 2010 and 2012 firm-years only
+Term whose coefficient answers the question: did12 (Italy x 1[2012]): Italy-vs-Greece change in 2012 relative to 2010
+N (firm-years) = 185    firms (clusters) = 96    parameters k = 4
+CR1 small-sample correction factor G/(G-1)*(n-1)/(n-k) = 1.027275
+Covariance check vs manual cluster sandwich: max |dSE| CR1 = 6.939e-17, CR0 = 6.592e-17
+
+Two cluster conventions (AGENTS.md):
+  S = CR1 with Stata-like correction, 95% CI uses t with G-1 df
+  P = CR0, no correction factor, 95% CI uses standard normal z
+
+term                coef      SE(S)   CI(S) low  CI(S) high      p(S)      SE(P)   CI(P) low  CI(P) high      p(P)
+italy            0.00024    0.01592    -0.03137     0.03186    0.9879    0.01571    -0.03055     0.03104    0.9877
+post12          -0.00528    0.01088    -0.02688     0.01632    0.6288    0.01074    -0.02632     0.01576    0.6230
+did12            0.03272    0.01311     0.00670     0.05874    0.0143    0.01293     0.00738     0.05807    0.0114
+
+R-squared (same point estimates for S and P) = 0.0246
+prop_attn unit: share of report tokens on gender-equality topics (= dictionary tokens / total tokens); coef x 100 = percentage points.

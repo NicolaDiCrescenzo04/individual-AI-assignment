@@ -1,0 +1,16 @@
+M3(d) — Auxiliary linear probability model (not in plan.md; see choices.md), SEs clustered by companyid
+Formula (full): sustain_it = alpha_i + lambda_t + c*(Italy_i x Post_t) + u_it
+Term whose coefficient answers the question: did — post-2011 change in the probability that an Italian report is a sustainability report, relative to Greece (tests the mechanism behind criterion 3)
+N (firm-years) = 962    firms (clusters) = 96    parameters k = 107
+CR1 small-sample correction factor G/(G-1)*(n-1)/(n-k) = 1.135808
+Covariance check vs manual cluster sandwich: max |dSE| CR1 = 7.772e-15, CR0 = 7.286e-15
+
+Two cluster conventions (AGENTS.md):
+  S = CR1 with Stata-like correction, 95% CI uses t with G-1 df
+  P = CR0, no correction factor, 95% CI uses standard normal z
+
+term                coef      SE(S)   CI(S) low  CI(S) high      p(S)      SE(P)   CI(P) low  CI(P) high      p(P)
+did              0.11314    0.06141    -0.00876     0.23505    0.0685    0.05762     0.00021     0.22608    0.0496
+
+R-squared (same point estimates for S and P) = 0.7671
+prop_attn unit: share of report tokens on gender-equality topics (= dictionary tokens / total tokens); coef x 100 = percentage points.

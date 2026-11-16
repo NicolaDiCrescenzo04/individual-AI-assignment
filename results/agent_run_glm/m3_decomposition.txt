@@ -1,0 +1,11 @@
+Decomposition of the change in the DiD estimate when sustain is added (script: run_analysis.py)
+  did in M1 (no control)                     = 0.03946
+  did in M3(a) (with sustain control)        = 0.02643
+  gap (M1 - M3a)                             = 0.01303
+  sustain coef in M3(a)                      = 0.11513
+  did coef in auxiliary LPM M3(d)            = 0.11314
+  predicted gap if composition is the only channel = c_sustain x c_lpm = 0.01303
+  share of the gap explained by report-type composition = 1.000
+  drop of the DiD estimate when sustain is added, in percent of M1 = 33.0%
+  (residual difference arises because the two coefficients are estimated jointly,
+   not exactly multiplicatively; the product is a first-order approximation).

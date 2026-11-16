@@ -1,0 +1,18 @@
+M0 — Basic 2x2 DiD (pooled OLS), SEs clustered by companyid
+Formula (full): prop_attn_it = alpha + gamma*Italy_i + delta*Post_t + beta*(Italy_i x Post_t) + eps_it
+Term whose coefficient answers the question: did (Italy x Post): extra post-2011 change in Italian firms relative to Greek firms
+N (firm-years) = 962    firms (clusters) = 96    parameters k = 4
+CR1 small-sample correction factor G/(G-1)*(n-1)/(n-k) = 1.013691
+Covariance check vs manual cluster sandwich: max |dSE| CR1 = 1.752e-16, CR0 = 1.735e-16
+
+Two cluster conventions (AGENTS.md):
+  S = CR1 with Stata-like correction, 95% CI uses t with G-1 df
+  P = CR0, no correction factor, 95% CI uses standard normal z
+
+term                coef      SE(S)   CI(S) low  CI(S) high      p(S)      SE(P)   CI(P) low  CI(P) high      p(P)
+italy           -0.00221    0.01639    -0.03474     0.03032    0.8929    0.01628    -0.03411     0.02969    0.8918
+post            -0.00820    0.00846    -0.02499     0.00859    0.3349    0.00840    -0.02466     0.00827    0.3292
+did              0.03878    0.01157     0.01581     0.06176    0.0012    0.01149     0.01626     0.06131    0.0007
+
+R-squared (same point estimates for S and P) = 0.0344
+prop_attn unit: share of report tokens on gender-equality topics (= dictionary tokens / total tokens); coef x 100 = percentage points.
