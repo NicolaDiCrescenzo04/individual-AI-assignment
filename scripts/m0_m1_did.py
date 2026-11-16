@@ -247,6 +247,10 @@ p()
 
 # ---------------------------------------------------- linearmodels check ----
 p("## Cross-check of M1 with linearmodels PanelOLS")
+p("Every correction factor below is TESTED in code: each library is refitted with")
+p("its correction turned off, and the printed formula must reproduce the observed")
+p("factor (relative difference printed next to each comparison).")
+p()
 import linearmodels  # noqa: E402  (import here so versions above stay accurate)
 
 panel = df.set_index(["companyid", "year_f"])
@@ -257,41 +261,97 @@ plm_spec = linearmodels.PanelOLS(
     time_effects=True,
 )
 plm = plm_spec.fit(cov_type="clustered", cluster_entity=True, group_debias=False)
-plm_raw = plm_spec.fit(cov_type="clustered", cluster_entity=True, group_debias=False, debiased=False)
-plm_debias = plm_spec.fit(cov_type="clustered", cluster_entity=True, group_debias=True, debiased=False)
-p(f"linearmodels {linearmodels.__version__}; fit options passed: "
-  "cov_type='clustered', cluster_entity=True, group_debias=False")
+plm_nocorr = plm_spec.fit(cov_type="clustered", cluster_entity=True, group_debias=False, debiased=False)
+plm_gdeb = plm_spec.fit(cov_type="clustered", cluster_entity=True, group_debias=True, debiased=False)
+p(f"linearmodels {linearmodels.__version__}; fits used: cov_type='clustered',")
+p("cluster_entity=True, with group_debias and debiased switched as labelled.")
 p("Note: linearmodels 7.1 does not accept small_sample with cov_type='clustered';")
 p("its small-sample options there are group_debias and debiased.")
 p(f"cov_type reported by result object: {plm._cov_type}; covariance estimator: "
   f"{next(r[1] for r in plm.summary.tables[0].data if r[0].strip() == 'Cov. Estimator:')}")
 p()
-b_sm = m1.params["quota"]
-se_sm = m1.bse["quota"]
+
+# statsmodels refitted with the correction turned OFF (uncorrected CRV1)
+sm_off = smf.ols("prop_attn ~ quota + C(companyid) + C(year_f)", data=df).fit(
+    cov_type="cluster", cov_kwds={"groups": groups, "use_correction": False}
+)
+
+b_sm, se_sm = m1.params["quota"], m1.bse["quota"]
 b_lm = plm.params["quota"]
+se_sm_raw = sm_off.bse["quota"]
 se_lm = plm.std_errors["quota"]
-p(f"{'':<40}{'statsmodels M1':>16}{'PanelOLS':>16}")
-p(f"{'beta (quota)':<40}{b_sm:>16.8f}{b_lm:>16.8f}")
-p(f"{'clustered SE (default fit, debiased)':<40}{se_sm:>16.8f}{se_lm:>16.8f}")
-p(f"{'SE (debiased=False, raw CRV1)':<40}{'':>16}{plm_raw.std_errors['quota']:>16.8f}")
-p(f"{'SE (group_debias=True)':<40}{'':>16}{plm_debias.std_errors['quota']:>16.8f}")
-p(f"coefficient difference (statsmodels - PanelOLS): {b_sm - b_lm:.3e}")
-p(f"SE ratio (statsmodels / PanelOLS raw CRV1): {se_sm / plm_raw.std_errors['quota']:.6f}")
+se_lm_nocorr = plm_nocorr.std_errors["quota"]
+se_lm_gdeb = plm_gdeb.std_errors["quota"]
+
+N = int(len(df))
+K = int(m1.params.shape[0])                              # 1 + quota + 95 firm dummies + 10 year dummies
+neffects = int(df["companyid"].nunique() + df["year_f"].nunique() - 1)  # absorbed df in PanelOLS
+nvar = int(plm.params.shape[0])                          # regressors in PanelOLS (quota only)
+
+f_sm = se_sm / se_sm_raw                                 # statsmodels factor, observed
+f_sm_pred = np.sqrt(G / (G - 1) * (N - 1) / (N - K))     # candidate formula, K = all params
+f_lm_nocorr = se_lm_nocorr / se_sm_raw                   # linearmodels factor, observed (debiased=False)
+f_lm_nocorr_pred = np.sqrt(N / (N - neffects))           # candidate: extra_df = absorbed effects
+f_lm_def = se_lm / se_sm_raw                             # linearmodels default factor, observed
+f_lm_def_pred = np.sqrt(N / (N - neffects - nvar))       # candidate: debiased subtracts nvar
+f_lm_gdeb = se_lm_gdeb / se_lm_nocorr                    # group_debias factor, observed
+f_lm_gdeb_pred = np.sqrt((G / (G - 1)) * ((N - 1) / N))  # candidate (linearmodels source docstring)
+
+p("Reference SEs (all clustered by companyid/entity, G = 96 clusters)")
+p(f"  uncorrected CRV1 (statsmodels use_correction=False): {se_sm_raw:.10f}")
+p(f"  statsmodels M1 corrected (use_correction=True):      {se_sm:.10f}")
+p(f"  linearmodels debiased=False, group_debias=False:     {se_lm_nocorr:.10f}")
+p(f"  linearmodels default (debiased=True):                {se_lm:.10f}")
+p(f"  linearmodels group_debias=True, debiased=False:      {se_lm_gdeb:.10f}")
 p()
-p("Small-sample corrections, as read from the fitted objects:")
-p(f"- statsmodels: use_correction={m1.cov_kwds['use_correction']}, use_t="
-  f"{m1.cov_kwds['use_t']}, adjust_df={m1.cov_kwds['adjust_df']} "
-  f"({m1.cov_kwds['description']}). Its SE is "
-  f"{se_sm / plm_raw.std_errors['quota']:.5f}x the linearmodels raw CRV1 SE,")
-p("  consistent with a G/(G-1)-type cluster factor (sqrt(96/95) = 1.00525);")
-p("  the remaining ~0.006% gap between the two libraries is numerical")
-p("  (dummy-variable LSDV vs demeaned estimation) - I am not sure of its exact source.")
-p(f"- linearmodels: default fit uses debiased=True (factor "
-  f"{plm.std_errors['quota'] / plm_raw.std_errors['quota']:.5f}); with")
-p("  group_debias=True instead its SE "
-  f"({plm_debias.std_errors['quota']:.8f}) is within 0.06% of statsmodels'.")
-p("Conclusion: the two implementations agree on beta exactly; the SEs differ only")
-p("through the documented correction conventions, so the statsmodels M1 estimate stands.")
+p("Tested correction factors (observed vs formula prediction)")
+p(f"  statsmodels: factor {f_sm:.10f} vs sqrt(G/(G-1)*(N-1)/(N-K)), K={K}: "
+  f"{f_sm_pred:.10f} (rel diff {abs(f_sm / f_sm_pred - 1):.2e}) "
+  f"-> reproduced: {abs(f_sm / f_sm_pred - 1) < 1e-9}")
+p(f"  linearmodels (debiased=False): factor {f_lm_nocorr:.10f} vs "
+  f"sqrt(N/(N-neffects)), neffects={neffects} (= 96 + 11 - 1): "
+  f"{f_lm_nocorr_pred:.10f} (rel diff {abs(f_lm_nocorr / f_lm_nocorr_pred - 1):.2e}) "
+  f"-> reproduced: {abs(f_lm_nocorr / f_lm_nocorr_pred - 1) < 1e-9}")
+p(f"  linearmodels (default debiased=True): factor {f_lm_def:.10f} vs "
+  f"sqrt(N/(N-neffects-nvar)), nvar={nvar}: "
+  f"{f_lm_def_pred:.10f} (rel diff {abs(f_lm_def / f_lm_def_pred - 1):.2e}) "
+  f"-> reproduced: {abs(f_lm_def / f_lm_def_pred - 1) < 1e-9}")
+p(f"  linearmodels group_debias=True: factor {f_lm_gdeb:.10f} vs "
+  f"sqrt((G/(G-1))*((N-1)/N)): "
+  f"{f_lm_gdeb_pred:.10f} (rel diff {abs(f_lm_gdeb / f_lm_gdeb_pred - 1):.2e}) "
+  f"-> reproduced: {abs(f_lm_gdeb / f_lm_gdeb_pred - 1) < 1e-9}")
+f_gap = se_sm / se_lm_gdeb                             # gap between the comparable variants
+f_gap_pred = np.sqrt((N - neffects) / (N - K))         # candidate: one effective df difference
+p(f"  gap between statsmodels corrected and linearmodels group_debias=True: "
+  f"factor {f_gap:.10f} vs sqrt((N-neffects)/(N-K)): "
+  f"{f_gap_pred:.10f} (rel diff {abs(f_gap / f_gap_pred - 1):.2e}) "
+  f"-> reproduced: {abs(f_gap / f_gap_pred - 1) < 1e-9}")
+p()
+p(f"coefficient difference (statsmodels - PanelOLS): {b_sm - b_lm:.3e} (identical)")
+p()
+p("Tested explanation of the SE differences (each factor reproduced above):")
+p(f"- Both libraries compute the same CRV1 clustered sandwich; every difference")
+p(f"  comes from small-sample scale factors, not from the data or the estimation.")
+p(f"- statsmodels (use_correction=True) multiplies the variance by")
+p(f"  G/(G-1) * (N-1)/(N-K) with K={K} (intercept + quota + 95 firm dummies +")
+p(f"  10 year dummies): SE {se_sm_raw:.8f} -> {se_sm:.8f}.")
+p(f"- linearmodels ALWAYS scales the clustered covariance by N/(N-neffects)")
+p(f"  with neffects={neffects} absorbed-effect df (panel/model.py sets")
+p(f"  extra_df = neffects), even with debiased=False; default debiased=True")
+p(f"  additionally divides nobs_eff by (1 + nvar), nvar={nvar}; group_debias=True")
+p(f"  multiplies the variance by (G/(G-1))*((N-1)/N) (shared/covariance.py,")
+p(f"  group_debias_coefficient).")
+p(f"- The two libraries' most comparable variants are statsmodels corrected")
+p(f"  ({se_sm:.8f}) and linearmodels group_debias=True ({se_lm_gdeb:.8f}):")
+p(f"  they differ by a factor of {f_gap:.8f}, reproduced as")
+p(f"  sqrt((N-neffects)/(N-K)) = sqrt({N - neffects}/{N - K}) - i.e. exactly one")
+p(f"  effective degree of freedom: statsmodels counts K={K} full dummy")
+p(f"  parameters while linearmodels counts {neffects} absorbed-effect df and")
+p(f"  applies its debiasing separately. The reported SE is the statsmodels one")
+p(f"  (larger, i.e. the more conservative).")
+p("Conclusion: the two implementations agree on beta exactly, and every SE")
+p("difference is reproduced by the printed formulas, so the statsmodels M1")
+p("estimate stands.")
 p()
 csv_rows.append({
     "model": "M1 cross-check (linearmodels PanelOLS, clustered by entity, default debiased)",

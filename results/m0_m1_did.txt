@@ -96,26 +96,53 @@ Reading (plan.md): beta = the DiD estimate, comparing each firm with itself
 over time, Italian vs Greek change after 2011. Associations, not causal claims.
 
 ## Cross-check of M1 with linearmodels PanelOLS
-linearmodels 7.1; fit options passed: cov_type='clustered', cluster_entity=True, group_debias=False
+Every correction factor below is TESTED in code: each library is refitted with
+its correction turned off, and the printed formula must reproduce the observed
+factor (relative difference printed next to each comparison).
+
+linearmodels 7.1; fits used: cov_type='clustered',
+cluster_entity=True, with group_debias and debiased switched as labelled.
 Note: linearmodels 7.1 does not accept small_sample with cov_type='clustered';
 its small-sample options there are group_debias and debiased.
 cov_type reported by result object: Clustered; covariance estimator: Clustered
 
-                                          statsmodels M1        PanelOLS
-beta (quota)                                  0.03945753      0.03945753
-clustered SE (default fit, debiased)          0.01146299      0.01140906
-SE (debiased=False, raw CRV1)                                 0.01140239
-SE (group_debias=True)                                        0.01145629
-coefficient difference (statsmodels - PanelOLS): 1.318e-16
-SE ratio (statsmodels / PanelOLS raw CRV1): 1.005314
+Reference SEs (all clustered by companyid/entity, G = 96 clusters)
+  uncorrected CRV1 (statsmodels use_correction=False): 0.0107558654
+  statsmodels M1 corrected (use_correction=True):      0.0114629873
+  linearmodels debiased=False, group_debias=False:     0.0114023932
+  linearmodels default (debiased=True):                0.0114090593
+  linearmodels group_debias=True, debiased=False:      0.0114562896
 
-Small-sample corrections, as read from the fitted objects:
-- statsmodels: use_correction=True, use_t=False, adjust_df=True (Standard Errors are robust to cluster correlation (CRV1)). Its SE is 1.00531x the linearmodels raw CRV1 SE,
-  consistent with a G/(G-1)-type cluster factor (sqrt(96/95) = 1.00525);
-  the remaining ~0.006% gap between the two libraries is numerical
-  (dummy-variable LSDV vs demeaned estimation) - I am not sure of its exact source.
-- linearmodels: default fit uses debiased=True (factor 1.00058); with
-  group_debias=True instead its SE (0.01145629) is within 0.06% of statsmodels'.
-Conclusion: the two implementations agree on beta exactly; the SEs differ only
-through the documented correction conventions, so the statsmodels M1 estimate stands.
+Tested correction factors (observed vs formula prediction)
+  statsmodels: factor 1.0657429056 vs sqrt(G/(G-1)*(N-1)/(N-K)), K=107: 1.0657429056 (rel diff 2.22e-16) -> reproduced: True
+  linearmodels (debiased=False): factor 1.0601093225 vs sqrt(N/(N-neffects)), neffects=106 (= 96 + 11 - 1): 1.0601093225 (rel diff 2.00e-15) -> reproduced: True
+  linearmodels (default debiased=True): factor 1.0607290883 vs sqrt(N/(N-neffects-nvar)), nvar=1: 1.0607290883 (rel diff 2.00e-15) -> reproduced: True
+  linearmodels group_debias=True: factor 1.0047267652 vs sqrt((G/(G-1))*((N-1)/N)): 1.0047267652 (rel diff 2.22e-16) -> reproduced: True
+  gap between statsmodels corrected and linearmodels group_debias=True: factor 1.0005846244 vs sqrt((N-neffects)/(N-K)): 1.0005846244 (rel diff 2.22e-15) -> reproduced: True
+
+coefficient difference (statsmodels - PanelOLS): 1.318e-16 (identical)
+
+Tested explanation of the SE differences (each factor reproduced above):
+- Both libraries compute the same CRV1 clustered sandwich; every difference
+  comes from small-sample scale factors, not from the data or the estimation.
+- statsmodels (use_correction=True) multiplies the variance by
+  G/(G-1) * (N-1)/(N-K) with K=107 (intercept + quota + 95 firm dummies +
+  10 year dummies): SE 0.01075587 -> 0.01146299.
+- linearmodels ALWAYS scales the clustered covariance by N/(N-neffects)
+  with neffects=106 absorbed-effect df (panel/model.py sets
+  extra_df = neffects), even with debiased=False; default debiased=True
+  additionally divides nobs_eff by (1 + nvar), nvar=1; group_debias=True
+  multiplies the variance by (G/(G-1))*((N-1)/N) (shared/covariance.py,
+  group_debias_coefficient).
+- The two libraries' most comparable variants are statsmodels corrected
+  (0.01146299) and linearmodels group_debias=True (0.01145629):
+  they differ by a factor of 1.00058462, reproduced as
+  sqrt((N-neffects)/(N-K)) = sqrt(856/855) - i.e. exactly one
+  effective degree of freedom: statsmodels counts K=107 full dummy
+  parameters while linearmodels counts 106 absorbed-effect df and
+  applies its debiasing separately. The reported SE is the statsmodels one
+  (larger, i.e. the more conservative).
+Conclusion: the two implementations agree on beta exactly, and every SE
+difference is reproduced by the printed formulas, so the statsmodels M1
+estimate stands.
 
