@@ -1,0 +1,273 @@
+M3 robustness (plan.md): M1 + sustain control, and the secondary
+question 2012 vs 2010 - on data/raw/data.csv
+Script: scripts/m3_robustness.py | seed: 20261116 (no stochastic step; logged per AGENTS.md)
+Run date: 2026-11-16
+Pre-stated choices approved before results were seen: (i) Part B is estimated
+both as a 2x2 and with firm FE (FE headline); (ii) criterion-3 rule =
+TRIGGERED if the t(G-1) CI of quota in M3a includes zero, PARTIAL if the CI
+excludes zero but |beta_M3a| < 0.5 x |beta_M1|, NOT triggered otherwise;
+(iii) mechanism diagnostics: mean(sustain) by italy x post, the sustain
+coefficient from M3a, and a DiD of sustain on quota (same TWFE as M1).
+
+Libraries and estimators used
+  pandas 3.0.3, numpy 2.4.6, scipy 1.18.0
+  statsmodels 0.14.6: OLS, SEs clustered by companyid
+  (no linearmodels cross-check here; see results/m0_m1_did.txt for the
+   verified equivalence of the two implementations)
+
+Model formulas (exactly as estimated)
+  M1 refit:  prop_attn ~ quota + C(companyid) + C(year_f)                    [962 rows]
+  M3a:       prop_attn ~ quota + sustain + C(companyid) + C(year_f)          [962 rows]
+  sustain DiD: sustain ~ quota + C(companyid) + C(year_f)                    [962 rows; LPM]
+  B 2x2:     prop_attn ~ italy + d2012 + italy:d2012     on year_f in {2010, 2012}
+  B FE (headline): prop_attn ~ quota + d2012 + C(companyid) on year_f in {2010, 2012}
+      (identical to M1's formula restricted to the two years: with 2 year levels,
+       C(year_f) spans exactly the intercept and d2012; checked in code below)
+  B illustration (NOT a DiD): prop_attn ~ d2012 + C(companyid)
+
+Units (formulas from data/raw/metadata.txt)
+  prop_attn: (report tokens matching a curated gender-equality dictionary)
+             / (total tokens). Unit: proportion (0-1). Used as-is.
+  quota:     1 for Italian firm-years from 2011 onward, else 0 (metadata.txt).
+  sustain:   report-type flag: 1 = sustainability/social report, 0 = annual/
+             financial report (binary 0/1; when both existed for a firm-year,
+             the sustainability report was retained). Unit: binary 0/1.
+  italy, post: derived below (italy: binary 0/1; post: binary 0/1).
+  d2012:     1 if year_f = 2012, else 0 (binary 0/1). Unit: binary 0/1.
+  sustain-DiD coefficient: change in the PROBABILITY that a report is a
+             sustainability report (linear probability model; probability units).
+
+## Load
+rows read: 962, columns: 8
+dtypes cast to int: quota, companyid, year, sustain, year_f (floats in file, integer codes)
+rows after dtype cast: 962 (no filter)
+
+## Integrity checks (reason: confirm panel structure before any derivation)
+duplicate (companyid, year_f) rows: 0
+company <-> companyid is 1:1 for all rows: True
+missing prop_attn values: 0
+missing quota values: 0
+missing sustain values: 0
+All integrity checks passed.
+
+## Derivation of italy (Italy_i) and post (Post_t) - same gate as earlier scripts
+No country column exists. italy_i = 1 if firm i has quota = 1 in ANY row, else 0.
+post_t = 1 if year_f >= 2011, else 0 (calendar-based, per plan.md).
+rows after deriving italy and post: 962 (column derivation only, no filter)
+firms classified Italian (ever quota=1): 52 (metadata: 52)
+firms classified Greek (never quota=1): 44 (metadata: 44)
+rows where (italy==1 & post==1) != (quota==1): 0
+rows of Greek-classified firms with quota=1: 0
+Verification PASSED: italy x post reproduces quota in all rows; groups match metadata (52/44).
+
+## Clustering and confidence intervals (same approach as earlier scripts)
+standard errors clustered by companyid; full-sample clusters G = 96;
+manual CI method (label: 't(G-1) CI'): 95% CI = coef +/- t(df=G-1) x clustered SE,
+with G and the critical value computed PER ESTIMATION SAMPLE (Part B subsamples
+have fewer clusters; each table prints its own G). statsmodels' own conf_int() is
+printed alongside and labelled 'sm CI' (normal approximation, use_t=False).
+
+============================================================================
+## PART A - M3a: M1 adding sustain as a control (plan.md M3, first bullet)
+============================================================================
+## A1. M1 re-estimated on all 962 rows (same run as M3a, for the comparison)
+statsmodels cov_kwds (read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (cluster)'}
+
+### A1 - M1 refit (962 rows; reference: results/m0_m1_did.txt)
+term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
+quota               0.039458    0.011463    0.016990    0.061925    0.016701    0.062214
+N (firm-years): 962; firms (clusters): 96
+statsmodels df_resid used by its conf_int(): 855.0
+
+Check against results/m0_m1_did.txt (quota coef 0.039458, clustered SE 0.011463):
+  |coef diff| = 4.72e-07, |SE diff| = 1.27e-08 -> agreement: True
+
+## A2. M3a: prop_attn ~ quota + sustain + C(companyid) + C(year_f)
+statsmodels cov_kwds (read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (cluster)'}
+
+### A2 - M3a coefficients (clustered by companyid)
+term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
+quota               0.026431    0.009591    0.007634    0.045228    0.007391    0.045471
+sustain             0.115132    0.012688    0.090264    0.139999    0.089943    0.140320
+N (firm-years): 962; firms (clusters): 96
+statsmodels df_resid used by its conf_int(): 854.0
+
+Reading: the quota coefficient is now the Italy-vs-Greece post-2011 difference in
+prop_attn HOLDING REPORT TYPE FIXED (two firms differing only in sustain are compared
+like-for-like). The sustain coefficient is the association of report type with
+prop_attn, holding the DiD structure fixed. Associations, not causal claims.
+
+## A3. Criterion 3 of plan.md ('the effect disappears once sustain is taken
+    into account'), judged by the PRE-STATED rule (approved before results):
+  beta_M1  (no sustain control) = 0.039458   (t(95) CI [0.016701, 0.062214])
+  beta_M3a (with sustain)       = 0.026431   (t(95) CI [0.007391, 0.045471])
+  ratio beta_M3a / beta_M1      = 0.669860  (attenuation 33.0% of the M1 estimate)
+  M3a quota t(95) CI includes zero: False
+  VERDICT: criterion 3 NOT triggered - CI excludes zero and attenuation <= 50%.
+  Interpretation caveat (also applies if triggered): sustain may itself be an
+  OUTCOME of the law (firms switching report type), so M3a is a composition
+  check, not a causal decomposition; controlling for a post-treatment variable
+  can absorb part of the association of interest. I am not sure how much of the
+  quota-sustain association is law-driven; the diagnostics below speak to it.
+
+## A4. Mechanism diagnostics for criterion 3 (user-approved additions)
+### A4a. Composition: mean(sustain) by italy x post (counts and means only; no filter)
+  greece  pre  (<2011)  n =  156   mean(sustain) = 0.333333
+  greece  post (>=2011) n =  287   mean(sustain) = 0.310105
+  italy   pre  (<2011)  n =  189   mean(sustain) = 0.365079
+  italy   post (>=2011) n =  330   mean(sustain) = 0.430303
+Reading: if Italian firms' sustainability-report share jumps after 2011 while
+Greece's does not, report-type switching is real and M3a's control absorbs it.
+
+### A4b. DiD of sustain on quota (same TWFE as M1, sustain as outcome; LPM)
+### A4b - sustain DiD coefficients (clustered by companyid)
+term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
+quota               0.113145    0.061407   -0.007211    0.233500   -0.008764    0.235053
+N (firm-years): 962; firms (clusters): 96
+statsmodels df_resid used by its conf_int(): 855.0
+
+Reading: quota coefficient = change in the PROBABILITY that a report is a
+sustainability report after 2011 in Italy vs Greece (linear probability model;
+fitted probabilities need not lie in [0,1]; coefficients are probability units).
+If it is clearly positive, the law is associated with report-type switching -
+the channel criterion 3 is about. Associations, not causal claims.
+
+============================================================================
+## PART B - Secondary question: 2012 vs 2010 only (plan.md M3, second bullet)
+============================================================================
+Rows kept: year_f in {2010, 2012} - the two years named in
+plan.md. Reason for the filter: the secondary question compares the 2012 post
+period with the 2010 baseline only; all other firm-years are not part of this
+comparison. (Alternative readings, e.g. keeping all years <= 2012, were rejected
+when the plan was approved.)
+rows before filter: 962
+rows after filter: 185 (dropped 777 rows; reason above)
+
+## Subsample composition (counts only; cross-checked against results/m2_event_study.txt)
+  2010: italy 52, greece 42, total 94
+  2012: italy 50, greece 41, total 91
+(results/m2_event_study.txt composition table: 2010 = 52 italy + 42 greece;
+ 2012 = 50 italy + 41 greece - the counts above must reproduce those.)
+
+## Firms in the subsample (the exact counts requested when the plan was approved)
+  firms with a row in 2010: 94
+  firms with a row in 2012: 91
+  firms observed in BOTH years: 89 (italy: 50, greece: 39)
+  firms only in 2010: 5 (companyid: [27, 40, 60, 64, 76])
+  firms only in 2012: 2 (companyid: [29, 53])
+  Identification consequences: the 2x2 uses ALL rows (one-year firms shape the
+  group x year cell means); the firm-FE coefficient is identified ONLY from the
+  both-year firms (one-year firms are absorbed by their own dummy and contribute
+  nothing to beta - verified numerically below).
+
+Firm 58 (known gap: no 2011 row):
+  year_f rows in subsample: [2010, 2012] -> observed in BOTH years, contributes to both Part B models.
+
+## Verification within the subsample: quota == italy x d2012 in every row
+mismatched rows: 0 -> gate PASSED
+
+## B-i. 2x2 on the subsample: prop_attn ~ italy + d2012 + italy:d2012
+(M0 analogue; italy:d2012 == quota in this subsample, verified above)
+### B-i - 2x2 coefficients (clustered by companyid)
+term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
+italy               0.000242    0.015925   -0.030970    0.031454   -0.031372    0.031857
+d2012              -0.005277    0.010881   -0.026603    0.016048   -0.026878    0.016323
+italy:d2012         0.032724    0.013107    0.007035    0.058413    0.006703    0.058745
+N (firm-years): 185; firms (clusters): 96
+statsmodels df_resid used by its conf_int(): 181.0
+
+Reading: italy:d2012 = the DiD estimate for 2012 vs 2010; d2012 = common
+(Italy+Greece) change from 2010 to 2012; italy = pre-existing level difference.
+
+## B-ii. Firm FE, HEADLINE: prop_attn ~ quota + d2012 + C(companyid)
+(user correction, approved in the plan: the treatment interaction MUST be in the
+ model - firm dummies absorb italy, d2012 is the year FE, quota is the DiD term.
+ With 2 year levels this is identical to M1's formula restricted to the subsample;
+ verified below. One-year firms are absorbed by their own dummies.)
+### B-ii - firm-FE coefficients (clustered by companyid)
+term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
+quota               0.032399    0.019179   -0.005191    0.069989   -0.005676    0.070474
+d2012              -0.004703    0.016173   -0.036401    0.026996   -0.036810    0.027405
+N (firm-years): 185; firms (clusters): 96
+statsmodels df_resid used by its conf_int(): 87.0
+
+Equivalence check vs M1's formula on the subsample (prop_attn ~ quota + C(companyid) + C(year_f)):
+  max |coef diff| across all 98 shared terms: 2.98e-15 -> identical: True
+Reading: quota = the DiD estimate for 2012 vs 2010, comparing each firm with
+itself over time; d2012 = the common 2010->2012 change (year FE). Associations,
+not causal claims.
+
+## B-iii. Why the treatment term is required (numerical demonstration of the
+    plan correction): prop_attn ~ d2012 + C(companyid), NO treatment term
+pooled mean within-firm change 2010->2012, treated AND control firms together: 0.013499
+coefficient on d2012 in the no-treatment FE model:                  0.013499
+  -> reproduces the pooled before-after change: True (it is the common change, NOT a DiD)
+mean change, treated firms - mean change, control firms (the DiD, first-
+differenced form): 0.032399
+coefficient on quota in B-ii:                                       0.032399
+  -> B-ii quota coefficient reproduces the first-difference DiD exactly: True
+
+## B-iv. Balanced-only diagnostic (decomposition of any 2x2 vs FE difference)
+reason: the 2x2 and FE use different information when the panel is unbalanced;
+re-estimating both on the both-year firms only isolates the one-year firms' role.
+rows before filter: 185; rows after filter: 178 (89 firms x 2 years; reason: balanced-only diagnostic)
+### B-iv - 2x2 on balanced-only subsample
+term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
+italy:d2012         0.032399    0.013307    0.006319    0.058480    0.005955    0.058843
+N (firm-years): 178; firms (clusters): 89
+statsmodels df_resid used by its conf_int(): 174.0
+
+### B-iv - firm FE on balanced-only subsample
+term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
+quota               0.032399    0.018818   -0.004484    0.069283   -0.004999    0.069797
+d2012              -0.004703    0.015869   -0.035805    0.026400   -0.036239    0.026833
+N (firm-years): 178; firms (clusters): 89
+statsmodels df_resid used by its conf_int(): 87.0
+
+Verified decomposition of the coefficient and SE differences (each factor
+reproduced in code, AGENTS.md):
+1. FE coefficient, full vs balanced subsample: |diff| = 2.39e-15 -> identical: True
+   RAW clustered SE (use_correction=False): full 0.0131190766 vs
+   balanced 0.0131190766, rel diff 3.42e-14 -> identical: True
+   -> the one-year firms contribute NOTHING to the FE estimate: their own dummy
+   fits their single observation exactly (residual 0), so both the coefficient
+   and the raw sandwich are unchanged. Only the small-sample correction moves.
+2. corrected SE gap (full 0.019179 vs balanced 0.018818):
+   observed ratio 1.0191601286 vs sqrt of the correction-factor ratio,
+   sqrt([G/(G-1)*(N-1)/(N-K)]_full / [...]_balanced) with (G, N, K) =
+   (96, 185, 98) vs (89, 178, 91): 1.0191601286
+   (rel diff 3.42e-14) -> fully explained: True
+3. on the BALANCED two-period panel the 2x2 and FE are the SAME estimator:
+   coefficient diff = 1.73e-16, raw SE rel diff = 8.44e-15
+   -> the full-subsample 2x2-vs-FE coefficient gap (0.000325) is ENTIRELY the 7 one-year firms:
+   they shift the 2x2 cell means but enter the FE not at all.
+   Their corrected SEs still differ (2x2 0.013307 vs FE 0.018818): observed FE/2x2 ratio 1.4142135624
+   vs sqrt(fv_FE/fv_2x2) with K = 91 vs 4: 1.4142135624 (rel diff 8.44e-15)
+
+## B cross-reference (descriptive only; DIFFERENT specification, not a test)
+M2's ev_2012 (results/m2_event_study.txt, all 11 years, year dummies estimated
+on the full panel) = 0.030523; B-ii quota coefficient here = 0.032399;
+difference = +0.001876. Close agreement is expected but
+not identity: M2 shares its year dummies across all years, this model uses only
+the two years named in plan.md.
+
+============================================================================
+## PART C - Summary: plan criteria applied (AGENTS.md), coefficient by coefficient
+============================================================================
+Criterion 1 (DiD zero/negative or CI includes zero): M1 refit quota = 0.039458,
+t(95) CI [0.016701, 0.062214] -> CI excludes zero, positive: True.
+Criterion 2 (pre-trends): judged in results/m2_event_study.txt (joint Wald test
+p = 0.634197, PRE coefficients individually insignificant; same-sign growing PRE
+pattern flagged as a visual warning there). Not re-estimated here.
+Criterion 3 (effect disappears once sustain is controlled): verdict from A3 above.
+
+Secondary question (2012 vs 2010), HEADLINE firm-FE estimate: quota = 0.032399,
+clustered SE 0.019179, t(95) CI [-0.005676, 0.070474] -> CI excludes zero: False.
+2x2 on the same rows: italy:d2012 = 0.032724 (same reading).
+B-iv (tested): on the balanced panel the 2x2 and FE coincide exactly, so the
+full-subsample gap between them (0.000325) is entirely the
+7 one-year firms; every SE difference is the small-sample correction factor.
+Both Part B estimates are of the same sign and similar size as M1's full-sample
+estimate (0.039458); the comparison is descriptive robustness, not a
+formal test. Associations, not causal claims.
+
