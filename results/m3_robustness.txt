@@ -8,6 +8,12 @@ TRIGGERED if the t(G-1) CI of quota in M3a includes zero, PARTIAL if the CI
 excludes zero but |beta_M3a| < 0.5 x |beta_M1|, NOT triggered otherwise;
 (iii) mechanism diagnostics: mean(sustain) by italy x post, the sustain
 coefficient from M3a, and a DiD of sustain on quota (same TWFE as M1).
+Revision (user-directed, after the first run): every TWFE model now reports
+SEs and t(G-1) CIs under BOTH small-sample df conventions - 'sm' (statsmodels,
+K counts all dummies incl. firm FEs) and 'nFE' (nested-FE convention: only the
+FEs nested in the clusters, i.e. firm dummies + intercept, are left out of K;
+year dummies STAY in K; Stata xtreg,fe / reghdfe / R fixest) - with the
+factor-only difference verified in code. No coefficient changes.
 
 Libraries and estimators used
   pandas 3.0.3, numpy 2.4.6, scipy 1.18.0
@@ -60,12 +66,25 @@ rows where (italy==1 & post==1) != (quota==1): 0
 rows of Greek-classified firms with quota=1: 0
 Verification PASSED: italy x post reproduces quota in all rows; groups match metadata (52/44).
 
-## Clustering and confidence intervals (same approach as earlier scripts)
+## Clustering and confidence intervals (same approach as earlier scripts, plus
+two labelled df conventions)
 standard errors clustered by companyid; full-sample clusters G = 96;
-manual CI method (label: 't(G-1) CI'): 95% CI = coef +/- t(df=G-1) x clustered SE,
-with G and the critical value computed PER ESTIMATION SAMPLE (Part B subsamples
-have fewer clusters; each table prints its own G). statsmodels' own conf_int() is
-printed alongside and labelled 'sm CI' (normal approximation, use_t=False).
+TWO conventions for the small-sample correction are printed for every TWFE
+model, and the difference between them is verified in code to be EXACTLY the
+correction factor (same raw CRV1 sandwich):
+  'sm'  = statsmodels default (use_correction=True): variance x
+          G/(G-1) x (N-1)/(N-K), K counting ALL dummies (M1: K=107 = intercept
+          + quota + 95 firm dummies + 10 year dummies), i.e. the firm FEs nested
+          in the clusters ARE counted in K.
+  'nFE' = nested-FE convention (Stata xtreg,fe / reghdfe / R fixest): same raw
+          sandwich, K_eff leaving out ONLY the FEs nested in the clusters (firm
+          dummies + intercept); year dummies are NOT nested in the firm clusters
+          and STAY in K_eff: M1/A4b K_eff = 11 (quota + 10 year dummies),
+          M3a K_eff = 12, Part B FE K_eff = 2 (quota + d2012).
+Manual CIs are coef +/- t(df=G-1) x SE in BOTH columns, with G and the critical
+value computed PER ESTIMATION SAMPLE (Part B subsamples have fewer clusters).
+statsmodels' own normal-approximation conf_int() is printed for non-nested
+tables as before, labelled 'sm CI'.
 
 ============================================================================
 ## PART A - M3a: M1 adding sustain as a control (plan.md M3, first bullet)
@@ -74,10 +93,20 @@ printed alongside and labelled 'sm CI' (normal approximation, use_t=False).
 statsmodels cov_kwds (read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (cluster)'}
 
 ### A1 - M1 refit (962 rows; reference: results/m0_m1_did.txt)
-term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
-quota               0.039458    0.011463    0.016990    0.061925    0.016701    0.062214
+  conventions: 'sm' = statsmodels correction, K = 107 counts ALL dummies
+  (incl. firm FEs nested in the clusters); 'nFE' = nested-FE convention
+  (Stata xtreg,fe / reghdfe / R fixest): K_eff = 11 leaves out ONLY the FEs
+  nested in the clusters (firm dummies + intercept); year dummies are not
+  nested in the firm clusters and STAY in K_eff. Manual CIs use t(G-1) = t(95) = 1.985251.
+term                    coef       sm SE  sm t95 low sm t95 high      nFE SE  nFE t95 lo  nFE t95 hi
+quota               0.039458    0.011463    0.016701    0.062214    0.010869    0.017880    0.061035
 N (firm-years): 962; firms (clusters): 96
 statsmodels df_resid used by its conf_int(): 855.0
+  verification (AGENTS.md: tested, not asserted):
+  - sm SE == raw CRV1 SE x sqrt(G/(G-1)*(N-1)/(N-107)): max rel diff 0.00e+00 -> reproduced: True
+  - quota: sm/nFE SE ratio 1.0546471930 vs sqrt((N-11)/(N-107)) = 1.0546471930 (rel diff 0.00e+00)
+  -> both columns share one raw CRV1 sandwich; the difference is EXACTLY the
+  df convention for the absorbed FEs, not anything about the data.
 
 Check against results/m0_m1_did.txt (quota coef 0.039458, clustered SE 0.011463):
   |coef diff| = 4.72e-07, |SE diff| = 1.27e-08 -> agreement: True
@@ -86,11 +115,22 @@ Check against results/m0_m1_did.txt (quota coef 0.039458, clustered SE 0.011463)
 statsmodels cov_kwds (read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (cluster)'}
 
 ### A2 - M3a coefficients (clustered by companyid)
-term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
-quota               0.026431    0.009591    0.007634    0.045228    0.007391    0.045471
-sustain             0.115132    0.012688    0.090264    0.139999    0.089943    0.140320
+  conventions: 'sm' = statsmodels correction, K = 108 counts ALL dummies
+  (incl. firm FEs nested in the clusters); 'nFE' = nested-FE convention
+  (Stata xtreg,fe / reghdfe / R fixest): K_eff = 12 leaves out ONLY the FEs
+  nested in the clusters (firm dummies + intercept); year dummies are not
+  nested in the firm clusters and STAY in K_eff. Manual CIs use t(G-1) = t(95) = 1.985251.
+term                    coef       sm SE  sm t95 low sm t95 high      nFE SE  nFE t95 lo  nFE t95 hi
+quota               0.026431    0.009591    0.007391    0.045471    0.009093    0.008379    0.044483
+sustain             0.115132    0.012688    0.089943    0.140320    0.012030    0.091250    0.139013
 N (firm-years): 962; firms (clusters): 96
 statsmodels df_resid used by its conf_int(): 854.0
+  verification (AGENTS.md: tested, not asserted):
+  - sm SE == raw CRV1 SE x sqrt(G/(G-1)*(N-1)/(N-108)): max rel diff 0.00e+00 -> reproduced: True
+  - quota: sm/nFE SE ratio 1.0547095230 vs sqrt((N-12)/(N-108)) = 1.0547095230 (rel diff 0.00e+00)
+  - sustain: sm/nFE SE ratio 1.0547095230 vs sqrt((N-12)/(N-108)) = 1.0547095230 (rel diff 0.00e+00)
+  -> both columns share one raw CRV1 sandwich; the difference is EXACTLY the
+  df convention for the absorbed FEs, not anything about the data.
 
 Reading: the quota coefficient is now the Italy-vs-Greece post-2011 difference in
 prop_attn HOLDING REPORT TYPE FIXED (two firms differing only in sustain are compared
@@ -104,6 +144,8 @@ prop_attn, holding the DiD structure fixed. Associations, not causal claims.
   ratio beta_M3a / beta_M1      = 0.669860  (attenuation 33.0% of the M1 estimate)
   M3a quota t(95) CI includes zero: False
   VERDICT: criterion 3 NOT triggered - CI excludes zero and attenuation <= 50%.
+  Convention check: under the nested-FE SE for M3a quota (K_eff = 12, from the A2
+  table): t(95) CI [0.008379, 0.044483] -> includes zero: False; the verdict above is the same under both conventions.
   Interpretation caveat (also applies if triggered): sustain may itself be an
   OUTCOME of the law (firms switching report type), so M3a is a composition
   check, not a causal decomposition; controlling for a post-treatment variable
@@ -121,16 +163,32 @@ Greece's does not, report-type switching is real and M3a's control absorbs it.
 
 ### A4b. DiD of sustain on quota (same TWFE as M1, sustain as outcome; LPM)
 ### A4b - sustain DiD coefficients (clustered by companyid)
-term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
-quota               0.113145    0.061407   -0.007211    0.233500   -0.008764    0.235053
+  conventions: 'sm' = statsmodels correction, K = 107 counts ALL dummies
+  (incl. firm FEs nested in the clusters); 'nFE' = nested-FE convention
+  (Stata xtreg,fe / reghdfe / R fixest): K_eff = 11 leaves out ONLY the FEs
+  nested in the clusters (firm dummies + intercept); year dummies are not
+  nested in the firm clusters and STAY in K_eff. Manual CIs use t(G-1) = t(95) = 1.985251.
+term                    coef       sm SE  sm t95 low sm t95 high      nFE SE  nFE t95 lo  nFE t95 hi
+quota               0.113145    0.061407   -0.008764    0.235053    0.058225   -0.002447    0.228736
 N (firm-years): 962; firms (clusters): 96
 statsmodels df_resid used by its conf_int(): 855.0
+  verification (AGENTS.md: tested, not asserted):
+  - sm SE == raw CRV1 SE x sqrt(G/(G-1)*(N-1)/(N-107)): max rel diff 2.22e-16 -> reproduced: True
+  - quota: sm/nFE SE ratio 1.0546471930 vs sqrt((N-11)/(N-107)) = 1.0546471930 (rel diff 0.00e+00)
+  -> both columns share one raw CRV1 sandwich; the difference is EXACTLY the
+  df convention for the absorbed FEs, not anything about the data.
 
 Reading: quota coefficient = change in the PROBABILITY that a report is a
 sustainability report after 2011 in Italy vs Greece (linear probability model;
 fitted probabilities need not lie in [0,1]; coefficients are probability units).
-If it is clearly positive, the law is associated with report-type switching -
-the channel criterion 3 is about. Associations, not causal claims.
+VERDICT from the numbers: quota = 0.113145, i.e. 11.3 percentage points -
+a positive and sizeable point estimate, but the t(95) CI includes zero under BOTH
+conventions: sm [-0.008764, 0.235053] and nFE [-0.002447, 0.228736]
+(the nFE lower bound is only marginally below zero). So there is NO statistically
+detectable report-type switch associated with the law in this design, despite the
+composition shift in A4a. I am not sure whether that reflects genuinely limited
+switching or low power with G = 96 clusters; the two cannot be separated here.
+Associations, not causal claims.
 
 ============================================================================
 ## PART B - Secondary question: 2012 vs 2010 only (plan.md M3, second bullet)
@@ -176,6 +234,8 @@ italy:d2012         0.032724    0.013107    0.007035    0.058413    0.006703    
 N (firm-years): 185; firms (clusters): 96
 statsmodels df_resid used by its conf_int(): 181.0
 
+Note: the 2x2 has NO absorbed fixed effects, so the two df conventions coincide
+(K = 4, all regressors non-absorbed); one set of columns suffices here.
 Reading: italy:d2012 = the DiD estimate for 2012 vs 2010; d2012 = common
 (Italy+Greece) change from 2010 to 2012; italy = pre-existing level difference.
 
@@ -185,17 +245,35 @@ Reading: italy:d2012 = the DiD estimate for 2012 vs 2010; d2012 = common
  With 2 year levels this is identical to M1's formula restricted to the subsample;
  verified below. One-year firms are absorbed by their own dummies.)
 ### B-ii - firm-FE coefficients (clustered by companyid)
-term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
-quota               0.032399    0.019179   -0.005191    0.069989   -0.005676    0.070474
-d2012              -0.004703    0.016173   -0.036401    0.026996   -0.036810    0.027405
+  conventions: 'sm' = statsmodels correction, K = 98 counts ALL dummies
+  (incl. firm FEs nested in the clusters); 'nFE' = nested-FE convention
+  (Stata xtreg,fe / reghdfe / R fixest): K_eff = 2 leaves out ONLY the FEs
+  nested in the clusters (firm dummies + intercept); year dummies are not
+  nested in the firm clusters and STAY in K_eff. Manual CIs use t(G-1) = t(95) = 1.985251.
+term                    coef       sm SE  sm t95 low sm t95 high      nFE SE  nFE t95 lo  nFE t95 hi
+quota               0.032399    0.019179   -0.005676    0.070474    0.013224    0.006146    0.058652
+d2012              -0.004703    0.016173   -0.036810    0.027405    0.011151   -0.026841    0.017435
 N (firm-years): 185; firms (clusters): 96
 statsmodels df_resid used by its conf_int(): 87.0
+  verification (AGENTS.md: tested, not asserted):
+  - sm SE == raw CRV1 SE x sqrt(G/(G-1)*(N-1)/(N-98)): max rel diff 2.22e-16 -> reproduced: True
+  - quota: sm/nFE SE ratio 1.4503269548 vs sqrt((N-2)/(N-98)) = 1.4503269548 (rel diff 2.22e-16)
+  - d2012: sm/nFE SE ratio 1.4503269548 vs sqrt((N-2)/(N-98)) = 1.4503269548 (rel diff 2.22e-16)
+  -> both columns share one raw CRV1 sandwich; the difference is EXACTLY the
+  df convention for the absorbed FEs, not anything about the data.
 
 Equivalence check vs M1's formula on the subsample (prop_attn ~ quota + C(companyid) + C(year_f)):
   max |coef diff| across all 98 shared terms: 2.98e-15 -> identical: True
 Reading: quota = the DiD estimate for 2012 vs 2010, comparing each firm with
-itself over time; d2012 = the common 2010->2012 change (year FE). Associations,
-not causal claims.
+itself over time; d2012 = the common 2010->2012 change (year FE). The t(G-1) CI
+of quota includes zero under the 'sm' convention (K counts the firm dummies and
+intercept, which are nested in the clusters and not separately identified within
+them) and EXCLUDES zero under the 'nFE' convention used by Stata xtreg,fe /
+reghdfe / R fixest. The raw CRV1 sandwich is identical under both (verified in
+the table above), so this is a df-convention difference, not a difference in
+information: the FE estimate carries exactly the information the balanced 2x2
+carries (same raw sandwich; B-iv below). Which CI excludes zero is therefore a
+SOFTWARE CONVENTION, not a finding about the data. Associations, not causal claims.
 
 ## B-iii. Why the treatment term is required (numerical demonstration of the
     plan correction): prop_attn ~ d2012 + C(companyid), NO treatment term
@@ -218,11 +296,22 @@ N (firm-years): 178; firms (clusters): 89
 statsmodels df_resid used by its conf_int(): 174.0
 
 ### B-iv - firm FE on balanced-only subsample
-term                    coef      cl. SE   sm CI low  sm CI high  t(G-1) low t(G-1) high
-quota               0.032399    0.018818   -0.004484    0.069283   -0.004999    0.069797
-d2012              -0.004703    0.015869   -0.035805    0.026400   -0.036239    0.026833
+  conventions: 'sm' = statsmodels correction, K = 91 counts ALL dummies
+  (incl. firm FEs nested in the clusters); 'nFE' = nested-FE convention
+  (Stata xtreg,fe / reghdfe / R fixest): K_eff = 2 leaves out ONLY the FEs
+  nested in the clusters (firm dummies + intercept); year dummies are not
+  nested in the firm clusters and STAY in K_eff. Manual CIs use t(G-1) = t(88) = 1.987290.
+term                    coef       sm SE  sm t95 low sm t95 high      nFE SE  nFE t95 lo  nFE t95 hi
+quota               0.032399    0.018818   -0.004999    0.069797    0.013231    0.006106    0.058693
+d2012              -0.004703    0.015869   -0.036239    0.026833    0.011157   -0.026875    0.017470
 N (firm-years): 178; firms (clusters): 89
 statsmodels df_resid used by its conf_int(): 87.0
+  verification (AGENTS.md: tested, not asserted):
+  - sm SE == raw CRV1 SE x sqrt(G/(G-1)*(N-1)/(N-91)): max rel diff 2.22e-16 -> reproduced: True
+  - quota: sm/nFE SE ratio 1.4223180044 vs sqrt((N-2)/(N-91)) = 1.4223180044 (rel diff 0.00e+00)
+  - d2012: sm/nFE SE ratio 1.4223180044 vs sqrt((N-2)/(N-91)) = 1.4223180044 (rel diff 0.00e+00)
+  -> both columns share one raw CRV1 sandwich; the difference is EXACTLY the
+  df convention for the absorbed FEs, not anything about the data.
 
 Verified decomposition of the coefficient and SE differences (each factor
 reproduced in code, AGENTS.md):
@@ -241,8 +330,15 @@ reproduced in code, AGENTS.md):
    coefficient diff = 1.73e-16, raw SE rel diff = 8.44e-15
    -> the full-subsample 2x2-vs-FE coefficient gap (0.000325) is ENTIRELY the 7 one-year firms:
    they shift the 2x2 cell means but enter the FE not at all.
-   Their corrected SEs still differ (2x2 0.013307 vs FE 0.018818): observed FE/2x2 ratio 1.4142135624
-   vs sqrt(fv_FE/fv_2x2) with K = 91 vs 4: 1.4142135624 (rel diff 8.44e-15)
+   Under 'sm' their corrected SEs differ a lot (2x2 0.013307 vs FE 0.018818): ratio observed 1.4142135624
+   vs sqrt(fv_FE/fv_2x2) with K = 91 (intercept + 2 regressors + 88 firm
+   dummies) vs 4: 1.4142135624 (rel diff 8.44e-15) -
+   the FE's extra factor counts the absorbed firm-dummy df, which is exactly what
+   the nested-FE convention does NOT count.
+   Under 'nFE' the gap nearly closes: FE nested SE 0.013231 vs 2x2 SE 0.013307 (the 2x2 has no
+   absorbed FEs, so its nFE SE is its sm SE); ratio observed 1.0057307059 vs sqrt((N-2)/(N-4)) = 1.0057307059
+   (rel diff 8.44e-15) - the residual difference is only the
+   two extra explicitly-modelled 2x2 regressors, not the absorbed FEs.
 
 ## B cross-reference (descriptive only; DIFFERENT specification, not a test)
 M2's ev_2012 (results/m2_event_study.txt, all 11 years, year dummies estimated
@@ -254,19 +350,32 @@ the two years named in plan.md.
 ============================================================================
 ## PART C - Summary: plan criteria applied (AGENTS.md), coefficient by coefficient
 ============================================================================
-Criterion 1 (DiD zero/negative or CI includes zero): M1 refit quota = 0.039458,
-t(95) CI [0.016701, 0.062214] -> CI excludes zero, positive: True.
+Criterion 1 (DiD zero/negative or CI includes zero): M1 refit quota = 0.039458.
+t(95) CI, 'sm' convention [K = 107]: [0.016701, 0.062214] -> excludes zero: True.
+t(95) CI, 'nFE' convention [K_eff = 11: quota + 10 year dummies]: [0.017880, 0.061035] -> excludes zero: True. Same verdict under both conventions.
 Criterion 2 (pre-trends): judged in results/m2_event_study.txt (joint Wald test
 p = 0.634197, PRE coefficients individually insignificant; same-sign growing PRE
 pattern flagged as a visual warning there). Not re-estimated here.
-Criterion 3 (effect disappears once sustain is controlled): verdict from A3 above.
+Criterion 3 (effect disappears once sustain is controlled): verdict from A3 above
+(NOT triggered; unchanged under both conventions).
 
-Secondary question (2012 vs 2010), HEADLINE firm-FE estimate: quota = 0.032399,
-clustered SE 0.019179, t(95) CI [-0.005676, 0.070474] -> CI excludes zero: False.
-2x2 on the same rows: italy:d2012 = 0.032724 (same reading).
+Secondary question (2012 vs 2010), HEADLINE firm-FE estimate: quota = 0.032399.
+t(95) CI, 'sm' convention [K = 98, firm dummies counted]: [-0.005676, 0.070474] -> includes zero: True.
+t(95) CI, 'nFE' convention [K_eff = 2; Stata xtreg,fe / reghdfe / R fixest]:
+[0.006146, 0.058652] -> includes zero: False.
+Both CIs are the SAME raw clustered sandwich scaled by different df factors
+(verified in B-ii), so the significance verdict for the FE estimate is a
+convention choice, not a property of the data.
+2x2 on the same rows: italy:d2012 = 0.032724, t(95) CI [0.006703, 0.058745] -> includes zero: False
+(no absorbed FEs, so the two conventions coincide for the 2x2). Under the
+nested-FE convention shared by xtreg,fe / reghdfe / fixest, the 2x2 and the FE
+headline AGREE: both CIs exclude zero. Under the statsmodels all-dummies-K
+convention, the FE CI includes zero while the 2x2's does not - a convention
+difference only, since B-iv shows both models share one raw sandwich once the
+panel is balanced.
 B-iv (tested): on the balanced panel the 2x2 and FE coincide exactly, so the
 full-subsample gap between them (0.000325) is entirely the
-7 one-year firms; every SE difference is the small-sample correction factor.
+7 one-year firms; every SE difference is the df-correction factor.
 Both Part B estimates are of the same sign and similar size as M1's full-sample
 estimate (0.039458); the comparison is descriptive robustness, not a
 formal test. Associations, not causal claims.

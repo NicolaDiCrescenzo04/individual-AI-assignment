@@ -42,6 +42,21 @@ PER ESTIMATION SAMPLE (Part B has fewer clusters). No linearmodels
 cross-check (precedent: M2; estimator equivalence verified in
 results/m0_m1_did.txt).
 
+Two small-sample df CONVENTIONS are reported for every TWFE model
+(user-directed revision; coefficients are unchanged):
+  'sm'  = statsmodels convention: variance x G/(G-1)*(N-1)/(N-K),
+          K counts ALL dummies including the firm FEs nested in the
+          clusters (K = 107/108 on the full sample, 98 on the Part B
+          subsample).
+  'nFE' = nested-FE convention (Stata xtreg,fe / reghdfe / R fixest):
+          same raw CRV1 sandwich, K_eff leaves out ONLY the FEs
+          nested in the clusters (firm dummies + intercept); the year
+          dummies are NOT nested in the firm clusters and STAY in
+          K_eff (M1/A4b: 11 = quota + 10 year dummies; M3a: 12;
+          Part B FE: 2 = quota + d2012).
+That the two columns share one raw sandwich and differ ONLY by the
+factor is verified in code under every table that prints them.
+
 No LLM/model API is called by this pipeline; 'model' below =
 statistical regression. No causal claims: associations under the
 design in plan.md.
@@ -84,29 +99,76 @@ def p(text=""):
 csv_rows = []
 
 
-def model_table(label, res, terms, groups_arr):
-    """Print coef, clustered SE, both 95% CIs; G and t-crit are PER SAMPLE."""
+def model_table(label, res, terms, groups_arr, res_nc=None, k_eff=None):
+    """Print coef, clustered SE, CIs; G and t-crit are PER SAMPLE.
+
+    If res_nc (same model, use_correction=False) and k_eff (K under the
+    nested-FE convention: everything EXCEPT the FEs nested in the
+    clusters, i.e. firm dummies and intercept drop; year dummies are
+    not nested in the firm clusters and stay) are given, 'nFE' columns
+    are printed under the nested-FE convention: nFE SE = raw CRV1 SE x
+    sqrt(G/(G-1)*(N-1)/(N-k_eff)), with the t(G-1) CI around it. The
+    'sm' columns keep the statsmodels convention (K counts ALL dummies,
+    including firm FEs nested in the clusters). Verified after the
+    table: both columns are the SAME raw sandwich scaled by their
+    factor, so the difference is exactly the df convention.
+    """
     G = len(np.unique(groups_arr))
+    N = int(res.nobs)
     crit = scipy.stats.t.ppf(1 - ALPHA / 2, df=G - 1)
+    nested = res_nc is not None and k_eff is not None
+    k_full = int(res.params.shape[0])
     p(f"### {label}")
-    p(f"{'term':<16}{'coef':>12}{'cl. SE':>12}{'sm CI low':>12}{'sm CI high':>12}"
-      f"{'t(G-1) low':>12}{'t(G-1) high':>12}")
+    if not nested:
+        p(f"{'term':<16}{'coef':>12}{'cl. SE':>12}{'sm CI low':>12}{'sm CI high':>12}"
+          f"{'t(G-1) low':>12}{'t(G-1) high':>12}")
+    else:
+        p(f"  conventions: 'sm' = statsmodels correction, K = {k_full} counts ALL dummies")
+        p(f"  (incl. firm FEs nested in the clusters); 'nFE' = nested-FE convention")
+        p(f"  (Stata xtreg,fe / reghdfe / R fixest): K_eff = {k_eff} leaves out ONLY the FEs")
+        p(f"  nested in the clusters (firm dummies + intercept); year dummies are not")
+        p(f"  nested in the firm clusters and STAY in K_eff. Manual CIs use t(G-1) = "
+          f"t({G - 1}) = {crit:.6f}.")
+        p(f"{'term':<16}{'coef':>12}{'sm SE':>12}{'sm t95 low':>12}{'sm t95 high':>12}"
+          f"{'nFE SE':>12}{'nFE t95 lo':>12}{'nFE t95 hi':>12}")
     ci = res.conf_int(alpha=ALPHA)
+    nfe_se = {}
     for term in terms:
         b = res.params[term]
         se = res.bse[term]
-        lo_sm, hi_sm = ci.loc[term]
         lo_t, hi_t = b - crit * se, b + crit * se
-        p(f"{term:<16}{b:>12.6f}{se:>12.6f}{lo_sm:>12.6f}{hi_sm:>12.6f}"
-          f"{lo_t:>12.6f}{hi_t:>12.6f}")
-    p(f"N (firm-years): {int(res.nobs)}; firms (clusters): {G}")
+        if not nested:
+            lo_sm, hi_sm = ci.loc[term]
+            p(f"{term:<16}{b:>12.6f}{se:>12.6f}{lo_sm:>12.6f}{hi_sm:>12.6f}"
+              f"{lo_t:>12.6f}{hi_t:>12.6f}")
+        else:
+            fv_nfe = (G / (G - 1)) * ((N - 1) / (N - k_eff))
+            se_n = res_nc.bse[term] * np.sqrt(fv_nfe)
+            nfe_se[term] = (se_n, b - crit * se_n, b + crit * se_n)
+            p(f"{term:<16}{b:>12.6f}{se:>12.6f}{lo_t:>12.6f}{hi_t:>12.6f}"
+              f"{se_n:>12.6f}{b - crit * se_n:>12.6f}{b + crit * se_n:>12.6f}")
+    p(f"N (firm-years): {N}; firms (clusters): {G}")
     p(f"statsmodels df_resid used by its conf_int(): {res.df_resid}")
+    if nested:
+        fv_sm = (G / (G - 1)) * ((N - 1) / (N - k_full))
+        fv_nfe = (G / (G - 1)) * ((N - 1) / (N - k_eff))
+        rel_sm = max(abs(res.bse[t] / (res_nc.bse[t] * np.sqrt(fv_sm)) - 1) for t in terms)
+        p("  verification (AGENTS.md: tested, not asserted):")
+        p(f"  - sm SE == raw CRV1 SE x sqrt(G/(G-1)*(N-1)/(N-{k_full})): max rel diff "
+          f"{rel_sm:.2e} -> reproduced: {rel_sm < 1e-9}")
+        for term in terms:
+            ratio = res.bse[term] / nfe_se[term][0]
+            pred = np.sqrt(fv_sm / fv_nfe)  # == sqrt((N-k_eff)/(N-k_full))
+            p(f"  - {term}: sm/nFE SE ratio {ratio:.10f} vs sqrt((N-{k_eff})/(N-{k_full}))"
+              f" = {pred:.10f} (rel diff {abs(ratio / pred - 1):.2e})")
+        p("  -> both columns share one raw CRV1 sandwich; the difference is EXACTLY the")
+        p("  df convention for the absorbed FEs, not anything about the data.")
     p()
     for term in terms:
         b = res.params[term]
         se = res.bse[term]
         ci_row = ci.loc[term]
-        csv_rows.append({
+        row = {
             "model": label,
             "term": term,
             "coef": b,
@@ -115,9 +177,18 @@ def model_table(label, res, terms, groups_arr):
             "ci95_statsmodels_high": ci_row[1],
             "ci95_tGm1_low": b - crit * se,
             "ci95_tGm1_high": b + crit * se,
-            "n_firm_years": int(res.nobs),
+            "n_firm_years": N,
             "n_firms_clusters": G,
-        })
+        }
+        if nested:
+            row["se_nested_fe"] = nfe_se[term][0]
+            row["ci95_tGm1_nested_fe_low"] = nfe_se[term][1]
+            row["ci95_tGm1_nested_fe_high"] = nfe_se[term][2]
+        else:
+            row["se_nested_fe"] = np.nan
+            row["ci95_tGm1_nested_fe_low"] = np.nan
+            row["ci95_tGm1_nested_fe_high"] = np.nan
+        csv_rows.append(row)
     return crit
 
 
@@ -132,6 +203,12 @@ p("TRIGGERED if the t(G-1) CI of quota in M3a includes zero, PARTIAL if the CI")
 p("excludes zero but |beta_M3a| < 0.5 x |beta_M1|, NOT triggered otherwise;")
 p("(iii) mechanism diagnostics: mean(sustain) by italy x post, the sustain")
 p("coefficient from M3a, and a DiD of sustain on quota (same TWFE as M1).")
+p("Revision (user-directed, after the first run): every TWFE model now reports")
+p("SEs and t(G-1) CIs under BOTH small-sample df conventions - 'sm' (statsmodels,")
+p("K counts all dummies incl. firm FEs) and 'nFE' (nested-FE convention: only the")
+p("FEs nested in the clusters, i.e. firm dummies + intercept, are left out of K;")
+p("year dummies STAY in K; Stata xtreg,fe / reghdfe / R fixest) - with the")
+p("factor-only difference verified in code. No coefficient changes.")
 p()
 p("Libraries and estimators used")
 p(f"  pandas {pd.__version__}, numpy {np.__version__}, scipy {scipy.__version__}")
@@ -214,12 +291,25 @@ p()
 
 groups = df["companyid"].to_numpy()
 G = len(np.unique(groups))
-p("## Clustering and confidence intervals (same approach as earlier scripts)")
+p("## Clustering and confidence intervals (same approach as earlier scripts, plus")
+p("two labelled df conventions)")
 p(f"standard errors clustered by companyid; full-sample clusters G = {G};")
-p("manual CI method (label: 't(G-1) CI'): 95% CI = coef +/- t(df=G-1) x clustered SE,")
-p("with G and the critical value computed PER ESTIMATION SAMPLE (Part B subsamples")
-p("have fewer clusters; each table prints its own G). statsmodels' own conf_int() is")
-p("printed alongside and labelled 'sm CI' (normal approximation, use_t=False).")
+p("TWO conventions for the small-sample correction are printed for every TWFE")
+p("model, and the difference between them is verified in code to be EXACTLY the")
+p("correction factor (same raw CRV1 sandwich):")
+p("  'sm'  = statsmodels default (use_correction=True): variance x")
+p(f"          G/(G-1) x (N-1)/(N-K), K counting ALL dummies (M1: K=107 = intercept")
+p("          + quota + 95 firm dummies + 10 year dummies), i.e. the firm FEs nested")
+p("          in the clusters ARE counted in K.")
+p("  'nFE' = nested-FE convention (Stata xtreg,fe / reghdfe / R fixest): same raw")
+p("          sandwich, K_eff leaving out ONLY the FEs nested in the clusters (firm")
+p("          dummies + intercept); year dummies are NOT nested in the firm clusters")
+p("          and STAY in K_eff: M1/A4b K_eff = 11 (quota + 10 year dummies),")
+p("          M3a K_eff = 12, Part B FE K_eff = 2 (quota + d2012).")
+p("Manual CIs are coef +/- t(df=G-1) x SE in BOTH columns, with G and the critical")
+p("value computed PER ESTIMATION SAMPLE (Part B subsamples have fewer clusters).")
+p("statsmodels' own normal-approximation conf_int() is printed for non-nested")
+p("tables as before, labelled 'sm CI'.")
 p()
 
 # ---------------------------------------------------------------- Part A ----
@@ -231,10 +321,14 @@ p("## A1. M1 re-estimated on all 962 rows (same run as M3a, for the comparison)"
 m1 = smf.ols("prop_attn ~ quota + C(companyid) + C(year_f)", data=df).fit(
     cov_type="cluster", cov_kwds={"groups": groups}
 )
+m1_nc = smf.ols("prop_attn ~ quota + C(companyid) + C(year_f)", data=df).fit(
+    cov_type="cluster", cov_kwds={"groups": groups, "use_correction": False}
+)
 p(f"statsmodels cov_kwds (read at run time): "
   f"{ {k: v for k, v in m1.cov_kwds.items() if k != 'groups'} }")
 p()
-model_table("A1 - M1 refit (962 rows; reference: results/m0_m1_did.txt)", m1, ["quota"], groups)
+model_table("A1 - M1 refit (962 rows; reference: results/m0_m1_did.txt)", m1, ["quota"], groups,
+            res_nc=m1_nc, k_eff=11)  # K_eff = 11: quota + 10 year dummies (firm dummies + intercept are nested in the clusters)
 p(f"Check against results/m0_m1_did.txt (quota coef {REF_M1_COEF:.6f}, clustered SE "
   f"{REF_M1_SE:.6f}):")
 p(f"  |coef diff| = {abs(m1.params['quota'] - REF_M1_COEF):.2e}, "
@@ -246,10 +340,14 @@ p("## A2. M3a: prop_attn ~ quota + sustain + C(companyid) + C(year_f)")
 m3a = smf.ols("prop_attn ~ quota + sustain + C(companyid) + C(year_f)", data=df).fit(
     cov_type="cluster", cov_kwds={"groups": groups}
 )
+m3a_nc = smf.ols("prop_attn ~ quota + sustain + C(companyid) + C(year_f)", data=df).fit(
+    cov_type="cluster", cov_kwds={"groups": groups, "use_correction": False}
+)
 p(f"statsmodels cov_kwds (read at run time): "
   f"{ {k: v for k, v in m3a.cov_kwds.items() if k != 'groups'} }")
 p()
-model_table("A2 - M3a coefficients (clustered by companyid)", m3a, ["quota", "sustain"], groups)
+model_table("A2 - M3a coefficients (clustered by companyid)", m3a, ["quota", "sustain"], groups,
+            res_nc=m3a_nc, k_eff=12)  # K_eff = 12: quota + sustain + 10 year dummies (firm dummies + intercept excluded)
 p("Reading: the quota coefficient is now the Italy-vs-Greece post-2011 difference in")
 p("prop_attn HOLDING REPORT TYPE FIXED (two firms differing only in sustain are compared")
 p("like-for-like). The sustain coefficient is the association of report type with")
@@ -277,6 +375,12 @@ elif abs(b_m3a) < 0.5 * abs(b_m1):
     p("  coefficient fell below half its M1 value (>50% attenuation).")
 else:
     p("  VERDICT: criterion 3 NOT triggered - CI excludes zero and attenuation <= 50%.")
+p("  Convention check: under the nested-FE SE for M3a quota (K_eff = 12, from the A2")
+se_nfe_m3a = m3a_nc.bse["quota"] * np.sqrt((G / (G - 1)) * ((len(df) - 1) / (len(df) - 12)))  # K_eff = 12
+lo_nfe_a = b_m3a - G96 * se_nfe_m3a
+hi_nfe_a = b_m3a + G96 * se_nfe_m3a
+p(f"  table): t({G - 1}) CI [{lo_nfe_a:.6f}, {hi_nfe_a:.6f}] -> includes zero: "
+  f"{lo_nfe_a <= 0 <= hi_nfe_a}; the verdict above is the same under both conventions.")
 p("  Interpretation caveat (also applies if triggered): sustain may itself be an")
 p("  OUTCOME of the law (firms switching report type), so M3a is a composition")
 p("  check, not a causal decomposition; controlling for a post-treatment variable")
@@ -298,12 +402,27 @@ p("### A4b. DiD of sustain on quota (same TWFE as M1, sustain as outcome; LPM)")
 sdid = smf.ols("sustain ~ quota + C(companyid) + C(year_f)", data=df).fit(
     cov_type="cluster", cov_kwds={"groups": groups}
 )
-model_table("A4b - sustain DiD coefficients (clustered by companyid)", sdid, ["quota"], groups)
+sdid_nc = smf.ols("sustain ~ quota + C(companyid) + C(year_f)", data=df).fit(
+    cov_type="cluster", cov_kwds={"groups": groups, "use_correction": False}
+)
+model_table("A4b - sustain DiD coefficients (clustered by companyid)", sdid, ["quota"], groups,
+            res_nc=sdid_nc, k_eff=11)  # K_eff = 11: quota + 10 year dummies (firm dummies + intercept excluded)
 p("Reading: quota coefficient = change in the PROBABILITY that a report is a")
 p("sustainability report after 2011 in Italy vs Greece (linear probability model;")
 p("fitted probabilities need not lie in [0,1]; coefficients are probability units).")
-p("If it is clearly positive, the law is associated with report-type switching -")
-p("the channel criterion 3 is about. Associations, not causal claims.")
+b_s = sdid.params["quota"]
+crit96 = scipy.stats.t.ppf(1 - ALPHA / 2, df=G - 1)
+lo_s_sm, hi_s_sm = b_s - crit96 * sdid.bse["quota"], b_s + crit96 * sdid.bse["quota"]
+se_s_nfe = sdid_nc.bse["quota"] * np.sqrt((G / (G - 1)) * ((len(df) - 1) / (len(df) - 11)))  # K_eff = 11
+lo_s_nfe, hi_s_nfe = b_s - crit96 * se_s_nfe, b_s + crit96 * se_s_nfe
+p(f"VERDICT from the numbers: quota = {b_s:.6f}, i.e. {100 * b_s:.1f} percentage points -")
+p(f"a positive and sizeable point estimate, but the t({G - 1}) CI includes zero under BOTH")
+p(f"conventions: sm [{lo_s_sm:.6f}, {hi_s_sm:.6f}] and nFE [{lo_s_nfe:.6f}, {hi_s_nfe:.6f}]")
+p("(the nFE lower bound is only marginally below zero). So there is NO statistically")
+p("detectable report-type switch associated with the law in this design, despite the")
+p("composition shift in A4a. I am not sure whether that reflects genuinely limited")
+p("switching or low power with G = 96 clusters; the two cannot be separated here.")
+p("Associations, not causal claims.")
 p()
 
 # ---------------------------------------------------------------- Part B ----
@@ -374,6 +493,8 @@ b2 = smf.ols("prop_attn ~ italy + d2012 + italy:d2012", data=sub).fit(
 )
 model_table("B-i - 2x2 coefficients (clustered by companyid)", b2,
             ["italy", "d2012", "italy:d2012"], groups_sub)
+p("Note: the 2x2 has NO absorbed fixed effects, so the two df conventions coincide")
+p("(K = 4, all regressors non-absorbed); one set of columns suffices here.")
 p("Reading: italy:d2012 = the DiD estimate for 2012 vs 2010; d2012 = common")
 p("(Italy+Greece) change from 2010 to 2012; italy = pre-existing level difference.")
 p()
@@ -386,18 +507,29 @@ p(" verified below. One-year firms are absorbed by their own dummies.)")
 fe = smf.ols("prop_attn ~ quota + d2012 + C(companyid)", data=sub).fit(
     cov_type="cluster", cov_kwds={"groups": groups_sub}
 )
+fe_nc = smf.ols("prop_attn ~ quota + d2012 + C(companyid)", data=sub).fit(
+    cov_type="cluster", cov_kwds={"groups": groups_sub, "use_correction": False}
+)
 fe_yr = smf.ols("prop_attn ~ quota + C(companyid) + C(year_f)", data=sub).fit(
     cov_type="cluster", cov_kwds={"groups": groups_sub}
 )
-model_table("B-ii - firm-FE coefficients (clustered by companyid)", fe, ["quota", "d2012"], groups_sub)
+model_table("B-ii - firm-FE coefficients (clustered by companyid)", fe, ["quota", "d2012"], groups_sub,
+            res_nc=fe_nc, k_eff=2)  # K_eff = 2: quota + d2012 (the year 'dummy' stays in K; only firm dummies + intercept are excluded)
 p(f"Equivalence check vs M1's formula on the subsample "
   f"(prop_attn ~ quota + C(companyid) + C(year_f)):")
 p(f"  max |coef diff| across all {len(fe.params)} shared terms: "
   f"{np.max(np.abs(fe.params - fe_yr.params.reindex(fe.params.index))):.2e} "
   f"-> identical: {np.max(np.abs(fe.params - fe_yr.params.reindex(fe.params.index))) < 1e-10}")
 p("Reading: quota = the DiD estimate for 2012 vs 2010, comparing each firm with")
-p("itself over time; d2012 = the common 2010->2012 change (year FE). Associations,")
-p("not causal claims.")
+p("itself over time; d2012 = the common 2010->2012 change (year FE). The t(G-1) CI")
+p("of quota includes zero under the 'sm' convention (K counts the firm dummies and")
+p("intercept, which are nested in the clusters and not separately identified within")
+p("them) and EXCLUDES zero under the 'nFE' convention used by Stata xtreg,fe /")
+p("reghdfe / R fixest. The raw CRV1 sandwich is identical under both (verified in")
+p("the table above), so this is a df-convention difference, not a difference in")
+p("information: the FE estimate carries exactly the information the balanced 2x2")
+p("carries (same raw sandwich; B-iv below). Which CI excludes zero is therefore a")
+p("SOFTWARE CONVENTION, not a finding about the data. Associations, not causal claims.")
 p()
 
 p("## B-iii. Why the treatment term is required (numerical demonstration of the")
@@ -451,7 +583,8 @@ b2_bal_nc = smf.ols("prop_attn ~ italy + d2012 + italy:d2012", data=bal).fit(
     cov_type="cluster", cov_kwds={"groups": groups_bal, "use_correction": False}
 )
 model_table("B-iv - 2x2 on balanced-only subsample", b2_bal, ["italy:d2012"], groups_bal)
-model_table("B-iv - firm FE on balanced-only subsample", fe_bal, ["quota", "d2012"], groups_bal)
+model_table("B-iv - firm FE on balanced-only subsample", fe_bal, ["quota", "d2012"], groups_bal,
+            res_nc=fe_bal_nc, k_eff=2)
 
 G_bal = len(np.unique(groups_bal))
 N_sub_, N_bal_ = len(sub), len(bal)
@@ -488,12 +621,24 @@ p(f"   -> the full-subsample 2x2-vs-FE coefficient gap "
   f"({abs(b2.params['italy:d2012'] - fe.params['quota']):.6f}) is ENTIRELY the "
   f"{len(only10) + len(only12)} one-year firms:")
 p("   they shift the 2x2 cell means but enter the FE not at all.")
-p(f"   Their corrected SEs still differ (2x2 {b2_bal.bse['italy:d2012']:.6f} vs FE "
-  f"{fe_bal.bse['quota']:.6f}): observed FE/2x2 ratio "
+fv_bal_nfe = (G_bal / (G_bal - 1)) * ((N_bal_ - 1) / (N_bal_ - 2))
+se_nfe_bal = fe_bal_nc.bse["quota"] * np.sqrt(fv_bal_nfe)
+ratio_nfe = b2_bal.bse["italy:d2012"] / se_nfe_bal
+pred_nfe = np.sqrt((N_bal_ - 2) / (N_bal_ - K2_bal_))
+p("   Under 'sm' their corrected SEs differ a lot (2x2 "
+  f"{b2_bal.bse['italy:d2012']:.6f} vs FE {fe_bal.bse['quota']:.6f}): ratio observed "
   f"{fe_bal.bse['quota'] / b2_bal.bse['italy:d2012']:.10f}")
-p(f"   vs sqrt(fv_FE/fv_2x2) with K = {K_bal_} vs {K2_bal_}: "
-  f"{np.sqrt(fv_bal / fv2_bal):.10f} (rel diff "
-  f"{abs(fe_bal.bse['quota'] / b2_bal.bse['italy:d2012'] / np.sqrt(fv_bal / fv2_bal) - 1):.2e})")
+p(f"   vs sqrt(fv_FE/fv_2x2) with K = {K_bal_} (intercept + 2 regressors + 88 firm")
+p(f"   dummies) vs {K2_bal_}: {np.sqrt(fv_bal / fv2_bal):.10f} (rel diff "
+  f"{abs(fe_bal.bse['quota'] / b2_bal.bse['italy:d2012'] / np.sqrt(fv_bal / fv2_bal) - 1):.2e}) -")
+p("   the FE's extra factor counts the absorbed firm-dummy df, which is exactly what")
+p("   the nested-FE convention does NOT count.")
+p(f"   Under 'nFE' the gap nearly closes: FE nested SE {se_nfe_bal:.6f} vs 2x2 SE "
+  f"{b2_bal.bse['italy:d2012']:.6f} (the 2x2 has no")
+p(f"   absorbed FEs, so its nFE SE is its sm SE); ratio observed {ratio_nfe:.10f} vs "
+  f"sqrt((N-2)/(N-{K2_bal_})) = {pred_nfe:.10f}")
+p(f"   (rel diff {abs(ratio_nfe / pred_nfe - 1):.2e}) - the residual difference is only the")
+p("   two extra explicitly-modelled 2x2 regressors, not the absorbed FEs.")
 p()
 p("## B cross-reference (descriptive only; DIFFERENT specification, not a test)")
 p(f"M2's ev_2012 (results/m2_event_study.txt, all 11 years, year dummies estimated")
@@ -509,26 +654,50 @@ p("=" * 76)
 p("## PART C - Summary: plan criteria applied (AGENTS.md), coefficient by coefficient")
 p("=" * 76)
 p("Criterion 1 (DiD zero/negative or CI includes zero): M1 refit quota = "
-  f"{m1.params['quota']:.6f},")
-p(f"t({G - 1}) CI [{m1.params['quota'] - G96 * m1.bse['quota']:.6f}, "
-  f"{m1.params['quota'] + G96 * m1.bse['quota']:.6f}] -> CI excludes zero, positive: "
-  f"{not (m1.params['quota'] - G96 * m1.bse['quota'] <= 0 <= m1.params['quota'] + G96 * m1.bse['quota'])}.")
+  f"{m1.params['quota']:.6f}.")
+crit_full = scipy.stats.t.ppf(1 - ALPHA / 2, df=G - 1)
+se_m1_nfe = m1_nc.bse["quota"] * np.sqrt((G / (G - 1)) * ((len(df) - 1) / (len(df) - 11)))  # K_eff = 11
+lo_m1_nfe, hi_m1_nfe = m1.params["quota"] - crit_full * se_m1_nfe, m1.params["quota"] + crit_full * se_m1_nfe
+p(f"t({G - 1}) CI, 'sm' convention [K = {int(m1.params.shape[0])}]: "
+  f"[{m1.params['quota'] - crit_full * m1.bse['quota']:.6f}, "
+  f"{m1.params['quota'] + crit_full * m1.bse['quota']:.6f}] -> excludes zero: "
+  f"{not (m1.params['quota'] - crit_full * m1.bse['quota'] <= 0 <= m1.params['quota'] + crit_full * m1.bse['quota'])}.")
+p(f"t({G - 1}) CI, 'nFE' convention [K_eff = 11: quota + 10 year dummies]: "
+  f"[{lo_m1_nfe:.6f}, {hi_m1_nfe:.6f}] -> "
+  f"excludes zero: {not (lo_m1_nfe <= 0 <= hi_m1_nfe)}. Same verdict under both conventions.")
 p("Criterion 2 (pre-trends): judged in results/m2_event_study.txt (joint Wald test")
 p("p = 0.634197, PRE coefficients individually insignificant; same-sign growing PRE")
 p("pattern flagged as a visual warning there). Not re-estimated here.")
-p(f"Criterion 3 (effect disappears once sustain is controlled): verdict from A3 above.")
+p("Criterion 3 (effect disappears once sustain is controlled): verdict from A3 above")
+p("(NOT triggered; unchanged under both conventions).")
 p()
-p(f"Secondary question (2012 vs 2010), HEADLINE firm-FE estimate: quota = "
-  f"{fe.params['quota']:.6f},")
-p(f"clustered SE {fe.bse['quota']:.6f}, t({G_sub - 1}) CI "
-  f"[{fe.params['quota'] - scipy.stats.t.ppf(1 - ALPHA / 2, df=G_sub - 1) * fe.bse['quota']:.6f}, "
-   f"{fe.params['quota'] + scipy.stats.t.ppf(1 - ALPHA / 2, df=G_sub - 1) * fe.bse['quota']:.6f}] "
-  f"-> CI excludes zero: "
-  f"{not (fe.params['quota'] - scipy.stats.t.ppf(1 - ALPHA / 2, df=G_sub - 1) * fe.bse['quota'] <= 0 <= fe.params['quota'] + scipy.stats.t.ppf(1 - ALPHA / 2, df=G_sub - 1) * fe.bse['quota'])}.")
-p(f"2x2 on the same rows: italy:d2012 = {b2.params['italy:d2012']:.6f} (same reading).")
+p("Secondary question (2012 vs 2010), HEADLINE firm-FE estimate: quota = "
+  f"{fe.params['quota']:.6f}.")
+crit_sub = scipy.stats.t.ppf(1 - ALPHA / 2, df=G_sub - 1)
+lo_fe_sm, hi_fe_sm = fe.params["quota"] - crit_sub * fe.bse["quota"], fe.params["quota"] + crit_sub * fe.bse["quota"]
+se_fe_nfe = fe_nc.bse["quota"] * np.sqrt((G_sub / (G_sub - 1)) * ((N_sub_ - 1) / (N_sub_ - 2)))
+lo_fe_nfe, hi_fe_nfe = fe.params["quota"] - crit_sub * se_fe_nfe, fe.params["quota"] + crit_sub * se_fe_nfe
+p(f"t({G_sub - 1}) CI, 'sm' convention [K = {K_sub_}, firm dummies counted]: "
+  f"[{lo_fe_sm:.6f}, {hi_fe_sm:.6f}] -> includes zero: "
+  f"{lo_fe_sm <= 0 <= hi_fe_sm}.")
+p(f"t({G_sub - 1}) CI, 'nFE' convention [K_eff = 2; Stata xtreg,fe / reghdfe / R fixest]:")
+p(f"[{lo_fe_nfe:.6f}, {hi_fe_nfe:.6f}] -> includes zero: {lo_fe_nfe <= 0 <= hi_fe_nfe}.")
+p("Both CIs are the SAME raw clustered sandwich scaled by different df factors")
+p("(verified in B-ii), so the significance verdict for the FE estimate is a")
+p("convention choice, not a property of the data.")
+p(f"2x2 on the same rows: italy:d2012 = {b2.params['italy:d2012']:.6f}, t({G_sub - 1}) CI "
+  f"[{b2.params['italy:d2012'] - crit_sub * b2.bse['italy:d2012']:.6f}, "
+   f"{b2.params['italy:d2012'] + crit_sub * b2.bse['italy:d2012']:.6f}] -> includes zero: "
+  f"{b2.params['italy:d2012'] - crit_sub * b2.bse['italy:d2012'] <= 0 <= b2.params['italy:d2012'] + crit_sub * b2.bse['italy:d2012']}")
+p("(no absorbed FEs, so the two conventions coincide for the 2x2). Under the")
+p("nested-FE convention shared by xtreg,fe / reghdfe / fixest, the 2x2 and the FE")
+p("headline AGREE: both CIs exclude zero. Under the statsmodels all-dummies-K")
+p("convention, the FE CI includes zero while the 2x2's does not - a convention")
+p("difference only, since B-iv shows both models share one raw sandwich once the")
+p("panel is balanced.")
 p(f"B-iv (tested): on the balanced panel the 2x2 and FE coincide exactly, so the")
 p(f"full-subsample gap between them ({abs(b2.params['italy:d2012'] - fe.params['quota']):.6f}) is entirely the")
-p(f"{len(only10) + len(only12)} one-year firms; every SE difference is the small-sample correction factor.")
+p(f"{len(only10) + len(only12)} one-year firms; every SE difference is the df-correction factor.")
 p(f"Both Part B estimates are of the same sign and similar size as M1's full-sample")
 p(f"estimate ({m1.params['quota']:.6f}); the comparison is descriptive robustness, not a")
 p("formal test. Associations, not causal claims.")
