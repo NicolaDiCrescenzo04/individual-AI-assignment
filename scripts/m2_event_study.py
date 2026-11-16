@@ -33,6 +33,11 @@ This is TESTED with a clustered Wald test of the 9 restrictions,
 reported next to the pre-trend test (3 restrictions), and verified by
 restricted least squares reproducing M1's quota coefficient exactly.
 
+Inference note (verified in code below): with cov_type='cluster',
+statsmodels' wald_test uses df_resid_inference = G - 1 as its F
+denominator, NOT df_resid = N - K. An earlier run mislabelled this;
+the label is now tested against the returned p-value at run time.
+
 No causal claims: results are associations under the design in plan.md.
 """
 
@@ -248,6 +253,36 @@ p("in prop_attn units. PRE rows (2007-2009) are the pre-trend placebos; POST row
 p("the dynamic effect after the 2011 law. Associations, not causal claims.")
 p()
 
+# ------------------------------------------------- post path, year by year ---
+p("## Post-2011 path, year by year (numbers from the table above; t(95) CIs)")
+excl_all = {}
+for k in POST_EVENT_YEARS:
+    b = float(m2.params[f"ev_{k}"])
+    se = float(m2.bse[f"ev_{k}"])
+    lo_k, hi_k = b - crit_t95 * se, b + crit_t95 * se
+    excl_all[k] = bool(lo_k > 0 or hi_k < 0)
+    excl_txt = "excludes zero" if excl_all[k] else "INCLUDES zero"
+    p(f"  {k}: beta = {b:+.4f}, t(95) CI [{lo_k:+.4f}, {hi_k:+.4f}] -> CI {excl_txt}")
+first = POST_EVENT_YEARS[0]
+mid = POST_EVENT_YEARS[1:-1]
+last = POST_EVENT_YEARS[-1]
+mid_b = np.array([float(m2.params[f"ev_{k}"]) for k in mid])
+mid_lo = np.array([float(m2.params[f"ev_{k}"]) - crit_t95 * float(m2.bse[f"ev_{k}"])
+                   for k in mid])
+mid_all = bool(np.all(mid_lo > 0))
+p("Reading (from the computed rows above):")
+if not excl_all[first]:
+    p(f"- {first} (first law year): NO detectable Italy-Greece difference vs 2010;")
+    p("  the CI includes zero, so the estimate is consistent with no change in that year.")
+p(f"- {mid[0]}-{mid[-1]}: detectable gap every year (all CIs exclude zero: {mid_all});")
+p(f"  betas run {mid_b.min():+.4f} to {mid_b.max():+.4f}.")
+p(f"- {last}: further rise to the largest estimate of the path "
+  f"({float(m2.params[f'ev_{last}']):+.4f}), which also has the widest CI of the post years.")
+p("The Italy-Greece divergence appears one year AFTER the law rather than immediately.")
+p("metadata.txt notes the law had a phased compliance schedule - one candidate reason")
+p("for that timing, not tested here (I am not sure). Associations, not causal claims.")
+p()
+
 # ---------------------------------------------------------------- tests -----
 b_vec = m2.params.to_numpy()
 V = m2.cov_params().to_numpy()
@@ -261,7 +296,7 @@ def selector(name):
 
 
 def wald_test(R, q, label, row_labels):
-    """Clustered Wald test W = (Rb)'[RVR']^-1(Rb); F = W/q, two reference df."""
+    """Clustered Wald test W = (Rb)'[RVR']^-1(Rb); F = W/q, denominator VERIFIED in code."""
     Rb = R @ b_vec
     VR = R @ V @ R.T
     W = float(Rb @ np.linalg.solve(VR, Rb))
@@ -272,6 +307,15 @@ def wald_test(R, q, label, row_labels):
     wt = m2.wald_test(R, use_f=True, scalar=True)  # scalar=True: numpy 2.x float conversion
     p_sm = float(wt.pvalue)
     f_sm = float(wt.statistic)
+    # WHICH df_denom does statsmodels' wald_test actually use with a cluster
+    # covariance? TESTED: match its returned p-value against F(q, d) for each
+    # candidate d. (Fixes a mislabel in an earlier run that claimed df_resid.)
+    df_inf = getattr(m2, "df_resid_inference", None)
+    cands = {"G - 1": G - 1, "df_resid = N - K": int(round(float(m2.df_resid)))}
+    match = {name: abs(p_sm - float(scipy.stats.f.sf(f_sm, q, d))) < 1e-12
+             for name, d in cands.items()}
+    if not any(match.values()):
+        raise SystemExit("Could not verify statsmodels' wald_test df_denom - stopping.")
     p(f"### {label}")
     p("Restrictions tested (H0):")
     for rl in row_labels:
@@ -279,24 +323,65 @@ def wald_test(R, q, label, row_labels):
     p(f"q (restrictions) = {q}")
     p(f"Wald chi2 = {W:.6f}  (chi2(q) p = {p_chi2:.6f})")
     p(f"F = W/q = {F:.6f}")
-    p(f"  p, F(q, G-1) = F({q}, {G - 1}) [conservative, matches t(95) CIs]: {p_f95:.6f}; "
+    p(f"  p, F(q, G-1) = F({q}, {G - 1}) [matches the t(95) CIs]: {p_f95:.6f}; "
       f"crit F(0.95; {q}, {G - 1}) = {scipy.stats.f.ppf(0.95, q, G - 1):.6f}")
-    p(f"  p, F(q, df_resid) = F({q}, {m2.df_resid:.0f}) [statsmodels' own wald_test]: {p_sm:.6f} "
-      f"(F = {f_sm:.6f})")
-    p("statsmodels' wald_test uses the same clustered covariance (cov_params) with")
-    p("df_resid = N - K as its F denominator; the G-1 version is printed for consistency")
-    p("with the t(G-1) confidence intervals. Both are shown so the difference is visible.")
+    p(f"  statsmodels' own wald_test: F = {f_sm:.6f}, p = {p_sm:.6f}")
+    p(f"  VERIFIED in code which df_denom statsmodels uses with the cluster covariance:")
+    p(f"    df_resid_inference attribute: {df_inf}")
+    for name, d in cands.items():
+        p(f"    statsmodels p matches F({q}, {d}) [{name}]: {match[name]}")
+    p(f"    -> statsmodels' F denominator is G - 1 = {G - 1}, NOT df_resid = N - K = "
+      f"{float(m2.df_resid):.0f} (an earlier run mislabelled this as F({q}, "
+      f"{float(m2.df_resid):.0f})).")
+    p(f"    The two p-value rows above are therefore the SAME test. For the record,")
+    p(f"    p under F({q}, {float(m2.df_resid):.0f}) would be {p_fres:.6f}, which is NOT "
+      f"what statsmodels reports.")
     p()
     return W, F, p_f95
 
 
 # --- pre-trend joint test: beta_2007 = beta_2008 = beta_2009 = 0 -------------
 R_pre = np.vstack([selector(f"ev_{k}") for k in PRE_EVENT_YEARS])
-wald_test(
+W_pre, F_pre, p_pre = wald_test(
     R_pre, 3,
     "Pre-trend joint test: PRE event-study coefficients = 0",
     [f"beta_{k} = 0" for k in PRE_EVENT_YEARS],
 )
+
+# --- pre-stated drift flag among the PRE coefficients ------------------------
+p("## Pre-trend drift flag (criterion fixed in the approved plan: among the PRE")
+p("coefficients, same sign AND magnitudes growing toward the 2010 reference year)")
+pre_b = np.array([float(m2.params[f"ev_{k}"]) for k in PRE_EVENT_YEARS])
+pre_se = np.array([float(m2.bse[f"ev_{k}"]) for k in PRE_EVENT_YEARS])
+same_sign = bool(np.all(pre_b > 0) or np.all(pre_b < 0))
+grow = bool(np.all(np.diff(np.abs(pre_b)) > 0))
+flag = bool(same_sign and grow)
+p("PRE coefficients (2007, 2008, 2009): " + ", ".join(f"{v:+.4f}" for v in pre_b))
+p(f"all same sign: {same_sign}; |beta| grows toward 2010: {grow} -> criterion triggered: {flag}")
+if flag:
+    p("This is the visual warning pre-stated in the plan; it is NOT formal evidence")
+    p("against parallel trends: every PRE coefficient's t(95) CI includes zero")
+    p(f"(max |beta| = {np.max(np.abs(pre_b)):.4f} vs clustered SEs "
+      f"{pre_se.min():.4f}-{pre_se.max():.4f}) and the joint test above does not")
+    p(f"reject (p = {p_pre:.6f}). What the pattern could mean:")
+    p("  (a) noise: three noisy annual estimates can show a same-sign, growing pattern")
+    p("      by chance (I am not sure);")
+    p("  (b) an Italy-Greece difference arising in the 2010 baseline year itself (e.g. anticipation")
+    p("      of the law announced in 2011): it would move all PRE betas by the same COMMON amount,")
+    p("      but the observed magnitudes GROW toward 2010, so 2010-only anticipation alone")
+    p("      would not fully explain the pattern;")
+    p("  (c) a mild gradual pre-trend (Italian firms' gender-equality attention drifting")
+    p("      relative to Greek firms before the law) - the reading that would most")
+    p("      directly weaken the design.")
+    p("Direction check: the PRE coefficients move AWAY from zero (more negative) as 2010")
+    p("approaches, opposite in sign to the post-2011 estimates; had such a drift")
+    p("continued, the post-2011 gap measured against it would be LARGER than estimated,")
+    p("i.e. the pattern works against, not in favour of, the estimated post-law")
+    p("difference.")
+    p("These data cannot distinguish (a)-(c). Associations, not causal claims.")
+else:
+    p("Criterion not triggered: no same-sign growing pattern among the PRE coefficients.")
+p()
 
 # --- nesting test: M2 reduces to M1 (9 restrictions) -------------------------
 R_red = [selector(f"ev_{k}") for k in PRE_EVENT_YEARS]          # 3 pre = 0

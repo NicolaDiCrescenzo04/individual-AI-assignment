@@ -100,6 +100,24 @@ Reading (plan.md): beta_k = Italy-Greece difference in year k relative to 2010,
 in prop_attn units. PRE rows (2007-2009) are the pre-trend placebos; POST rows are
 the dynamic effect after the 2011 law. Associations, not causal claims.
 
+## Post-2011 path, year by year (numbers from the table above; t(95) CIs)
+  2011: beta = +0.0060, t(95) CI [-0.0179, +0.0299] -> CI INCLUDES zero
+  2012: beta = +0.0305, t(95) CI [+0.0036, +0.0575] -> CI excludes zero
+  2013: beta = +0.0341, t(95) CI [+0.0117, +0.0565] -> CI excludes zero
+  2014: beta = +0.0346, t(95) CI [+0.0031, +0.0662] -> CI excludes zero
+  2015: beta = +0.0335, t(95) CI [+0.0004, +0.0665] -> CI excludes zero
+  2016: beta = +0.0377, t(95) CI [+0.0079, +0.0674] -> CI excludes zero
+  2017: beta = +0.0552, t(95) CI [+0.0150, +0.0953] -> CI excludes zero
+Reading (from the computed rows above):
+- 2011 (first law year): NO detectable Italy-Greece difference vs 2010;
+  the CI includes zero, so the estimate is consistent with no change in that year.
+- 2012-2016: detectable gap every year (all CIs exclude zero: True);
+  betas run +0.0305 to +0.0377.
+- 2017: further rise to the largest estimate of the path (+0.0552), which also has the widest CI of the post years.
+The Italy-Greece divergence appears one year AFTER the law rather than immediately.
+metadata.txt notes the law had a phased compliance schedule - one candidate reason
+for that timing, not tested here (I am not sure). Associations, not causal claims.
+
 ### Pre-trend joint test: PRE event-study coefficients = 0
 Restrictions tested (H0):
   beta_2007 = 0
@@ -108,11 +126,39 @@ Restrictions tested (H0):
 q (restrictions) = 3
 Wald chi2 = 1.718777  (chi2(q) p = 0.632767)
 F = W/q = 0.572926
-  p, F(q, G-1) = F(3, 95) [conservative, matches t(95) CIs]: 0.634197; crit F(0.95; 3, 95) = 2.700409
-  p, F(q, df_resid) = F(3, 846) [statsmodels' own wald_test]: 0.634197 (F = 0.572926)
-statsmodels' wald_test uses the same clustered covariance (cov_params) with
-df_resid = N - K as its F denominator; the G-1 version is printed for consistency
-with the t(G-1) confidence intervals. Both are shown so the difference is visible.
+  p, F(q, G-1) = F(3, 95) [matches the t(95) CIs]: 0.634197; crit F(0.95; 3, 95) = 2.700409
+  statsmodels' own wald_test: F = 0.572926, p = 0.634197
+  VERIFIED in code which df_denom statsmodels uses with the cluster covariance:
+    df_resid_inference attribute: 95
+    statsmodels p matches F(3, 95) [G - 1]: True
+    statsmodels p matches F(3, 846) [df_resid = N - K]: False
+    -> statsmodels' F denominator is G - 1 = 95, NOT df_resid = N - K = 846 (an earlier run mislabelled this as F(3, 846)).
+    The two p-value rows above are therefore the SAME test. For the record,
+    p under F(3, 846) would be 0.632929, which is NOT what statsmodels reports.
+
+## Pre-trend drift flag (criterion fixed in the approved plan: among the PRE
+coefficients, same sign AND magnitudes growing toward the 2010 reference year)
+PRE coefficients (2007, 2008, 2009): -0.0055, -0.0080, -0.0138
+all same sign: True; |beta| grows toward 2010: True -> criterion triggered: True
+This is the visual warning pre-stated in the plan; it is NOT formal evidence
+against parallel trends: every PRE coefficient's t(95) CI includes zero
+(max |beta| = 0.0138 vs clustered SEs 0.0106-0.0169) and the joint test above does not
+reject (p = 0.634197). What the pattern could mean:
+  (a) noise: three noisy annual estimates can show a same-sign, growing pattern
+      by chance (I am not sure);
+  (b) an Italy-Greece difference arising in the 2010 baseline year itself (e.g. anticipation
+      of the law announced in 2011): it would move all PRE betas by the same COMMON amount,
+      but the observed magnitudes GROW toward 2010, so 2010-only anticipation alone
+      would not fully explain the pattern;
+  (c) a mild gradual pre-trend (Italian firms' gender-equality attention drifting
+      relative to Greek firms before the law) - the reading that would most
+      directly weaken the design.
+Direction check: the PRE coefficients move AWAY from zero (more negative) as 2010
+approaches, opposite in sign to the post-2011 estimates; had such a drift
+continued, the post-2011 gap measured against it would be LARGER than estimated,
+i.e. the pattern works against, not in favour of, the estimated post-law
+difference.
+These data cannot distinguish (a)-(c). Associations, not causal claims.
 
 ### Nesting test: M2 reduces to M1 (single quota coefficient)
 Restrictions tested (H0):
@@ -128,11 +174,15 @@ Restrictions tested (H0):
 q (restrictions) = 9
 Wald chi2 = 8.866768  (chi2(q) p = 0.449663)
 F = W/q = 0.985196
-  p, F(q, G-1) = F(9, 95) [conservative, matches t(95) CIs]: 0.457435; crit F(0.95; 9, 95) = 1.979923
-  p, F(q, df_resid) = F(9, 846) [statsmodels' own wald_test]: 0.457435 (F = 0.985196)
-statsmodels' wald_test uses the same clustered covariance (cov_params) with
-df_resid = N - K as its F denominator; the G-1 version is printed for consistency
-with the t(G-1) confidence intervals. Both are shown so the difference is visible.
+  p, F(q, G-1) = F(9, 95) [matches the t(95) CIs]: 0.457435; crit F(0.95; 9, 95) = 1.979923
+  statsmodels' own wald_test: F = 0.985196, p = 0.457435
+  VERIFIED in code which df_denom statsmodels uses with the cluster covariance:
+    df_resid_inference attribute: 95
+    statsmodels p matches F(9, 95) [G - 1]: True
+    statsmodels p matches F(9, 846) [df_resid = N - K]: False
+    -> statsmodels' F denominator is G - 1 = 95, NOT df_resid = N - K = 846 (an earlier run mislabelled this as F(9, 846)).
+    The two p-value rows above are therefore the SAME test. For the record,
+    p under F(9, 846) would be 0.450574, which is NOT what statsmodels reports.
 
 Reading (plan.md link): H0 of the nesting test = the single Post_2011 dummy of M1
 summarises the whole post-2011 path, i.e. beta_2011 = ... = beta_2017 and no pre-2011
