@@ -1,3 +1,4 @@
+DRIFT FLAG (plan.md point 2): pre coefficients = -0.00550, -0.00804, -0.01380; all same sign = True; magnitude grows toward 2010 = True. Falsified if the signs differed or the magnitudes fell; this flag is a warning, not proof (joint p above).
  year      coef   se_cr1  ci_lo_cr1  ci_hi_cr1  p_cr1_tG1
  2007 -0.005502 0.016885  -0.039023   0.028020   0.745273
  2008 -0.008038 0.011174  -0.030221   0.014146   0.473723

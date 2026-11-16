@@ -1,18 +1,7 @@
-Descriptives of prop_attn (dict tokens / total tokens) by country and year.
-Numbers also in descriptives.csv, produced by scripts/agent_run_deepseek/00_descriptives.py.
+Descriptives of prop_attn (dict tokens / total tokens), produced by scripts/agent_run_deepseek/00_descriptives.py; same numbers in descriptives.csv.
+Unit: share of report tokens = dictionary tokens / total tokens.
 
-  2007: 71
-  2008: 86
-  2009: 94
-  2010: 94
-  2011: 93
-  2012: 91
-  2013: 93
-  2014: 85
-  2015: 85
-  2016: 86
-  2017: 84
-COUNTRY x YEAR MEANS OF prop_attn  (unit: share of report tokens = dict tokens / total tokens)
+Country x year mean prop_attn (n):
   2007  Italy 0.0552 (n=39)   Greece 0.0449 (n=32)
   2008  Italy 0.0589 (n=46)   Greece 0.0620 (n=40)
   2009  Italy 0.0476 (n=52)   Greece 0.0605 (n=42)
@@ -24,9 +13,15 @@ COUNTRY x YEAR MEANS OF prop_attn  (unit: share of report tokens = dict tokens /
   2015  Italy 0.0825 (n=45)   Greece 0.0452 (n=40)
   2016  Italy 0.0821 (n=44)   Greece 0.0391 (n=42)
   2017  Italy 0.1094 (n=44)   Greece 0.0468 (n=40)
-CELL MEANS (2x2 cells, same units)
-  crude difference-in-differences of those four means = +0.03878
-  (descriptive only; not the estimate — the models use firm and year fixed effects)
+
+2x2 cell means (pre = 2007-2010, post = 2011-2017):
+  Greece post 2011-2017  mean=0.0468 sd=0.0725 n=287 sustain_share=0.310
+  Greece pre 2007-2010   mean=0.0550 sd=0.0843 n=156 sustain_share=0.333
+  Italy post 2011-2017   mean=0.0833 sd=0.0922 n=330 sustain_share=0.430
+  Italy pre 2007-2010    mean=0.0527 sd=0.0848 n=189 sustain_share=0.365
+  crude difference-in-differences of the four means = +0.03878 (descriptive only; not the model estimate)
+
+Share of firm-years that are sustainability reports (sustain=1):
   2007  Italy 0.359   Greece 0.250
   2008  Italy 0.370   Greece 0.350
   2009  Italy 0.346   Greece 0.357

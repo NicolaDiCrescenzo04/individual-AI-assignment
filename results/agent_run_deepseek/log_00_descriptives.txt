@@ -14,6 +14,7 @@ Italian firm-years from 2011 on with quota==0: 0
   -> no Italian firm is coded quota==0 after 2010, including companyid 58, whose 2011 row is simply absent 
      (quota: 2010=0, 2011=missing, 2012=1).
 Italian firm-years: 519, Greek firm-years: 443
+companyid 58 (only Italian firm without a 2011 row): 5 rows, years 2008-2013, observed years [2008, 2009, 2010, 2012, 2013]
 CHECK WOULD HAVE FAILED IF: the ever-quota==1 count were not 52, or any firm had quota==1 before 2011, or an Italian firm had quota==1 only from 2012 with a 2011 row present. Outcome: no failure (one firm, companyid 58, lacks a 2011 row and so starts quota==1 in 2012).
 
 ROWS PER YEAR (all firms)

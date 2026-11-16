@@ -38,6 +38,9 @@ say(f"Italian firm-years from 2011 on with quota==0: {int(((df.italy == 1) & (df
 say("  -> no Italian firm is coded quota==0 after 2010, including companyid 58, whose 2011 row is simply absent ")
 say("     (quota: 2010=0, 2011=missing, 2012=1).")
 say(f"Italian firm-years: {int((df.italy == 1).sum())}, Greek firm-years: {int((df.italy == 0).sum())}")
+f58 = df[df.companyid == 58]
+say(f"companyid 58 (only Italian firm without a 2011 row): {len(f58)} rows, years "
+    f"{f58.year_f.min()}-{f58.year_f.max()}, observed years {sorted(f58.year_f.tolist())}")
 say("CHECK WOULD HAVE FAILED IF: the ever-quota==1 count were not 52, or any firm had quota==1 "
     "before 2011, or an Italian firm had quota==1 only from 2012 with a 2011 row present. "
     "Outcome: no failure (one firm, companyid 58, lacks a 2011 row and so starts quota==1 in 2012).")
@@ -98,8 +101,20 @@ say(f"  firm-years per firm: min={w['size'].min()}, median={w['size'].median()},
 with open(os.path.join(OUT, "sample_audit.txt"), "w") as fh:
     fh.write("\n".join(lines) + "\n")
 with open(os.path.join(OUT, "descriptives.txt"), "w") as fh:
-    fh.write("Descriptives of prop_attn (dict tokens / total tokens) by country and year.\n"
-             "Numbers also in descriptives.csv, produced by scripts/agent_run_deepseek/00_descriptives.py.\n\n"
-             + "\n".join([l for l in lines if "COUNTRY x YEAR MEANS" in l or
-                          l.startswith("  20") or "CELL MEANS" in l or "crude" in l or "descriptive only" in l]) + "\n")
+    fh.write("Descriptives of prop_attn (dict tokens / total tokens), produced by "
+             "scripts/agent_run_deepseek/00_descriptives.py; same numbers in descriptives.csv.\n")
+    fh.write("Unit: share of report tokens = dictionary tokens / total tokens.\n\n")
+    fh.write("Country x year mean prop_attn (n):\n")
+    for y in piv.index:
+        fh.write(f"  {y}  Italy {piv.loc[y, 'Italy']:.4f} (n={int(npiv.loc[y, 'Italy'])})   "
+                 f"Greece {piv.loc[y, 'Greece']:.4f} (n={int(npiv.loc[y, 'Greece'])})\n")
+    fh.write("\n2x2 cell means (pre = 2007-2010, post = 2011-2017):\n")
+    for k, rr in gg.iterrows():
+        fh.write(f"  {k:<22} mean={rr['mean']:.4f} sd={rr['sd']:.4f} n={int(rr['n'])} "
+                 f"sustain_share={rr['sustain']:.3f}\n")
+    fh.write(f"  crude difference-in-differences of the four means = {raw:+.5f} "
+             "(descriptive only; not the model estimate)\n")
+    fh.write("\nShare of firm-years that are sustainability reports (sustain=1):\n")
+    for y in sp.index:
+        fh.write(f"  {y}  Italy {sp.loc[y, 'Italy']:.3f}   Greece {sp.loc[y, 'Greece']:.3f}\n")
 print("\nwrote", OUT)

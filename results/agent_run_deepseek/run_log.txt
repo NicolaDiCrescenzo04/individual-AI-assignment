@@ -1,4 +1,4 @@
-run: 2026-11-16 13:43:39 local
+run: 2026-11-16 13:47:01 local
 interpreter: Python 3.14.6
 random seed: 20261116 (no stochastic step in this run)
 model calls: none. This analysis makes no LLM/API calls, so there is no prompt/output to log.

@@ -6,6 +6,7 @@ Pre-trend criterion in plan.md point 2: the pre-period coefficients (2007, 2008,
 Joint zero test 2007-2009: F(3,95)=0.573, p=0.6342.
 Joint equality test 2007=2008=2009: F(2,95)=0.195, p=0.8228.
 Joint zero test 2011-2017: F(7,95)=2.123, p=0.0483.
+DRIFT FLAG (plan.md point 2): pre coefficients = -0.00550, -0.00804, -0.01380; all same sign = True; magnitude grows toward 2010 = True. Falsified if the signs differed or the magnitudes fell; this flag is a warning, not proof (joint p above).
 
 M2 event study 2007                it2007                     b=-0.00550  se(CR1)=0.01689  95%CI[-0.03902,+0.02802]  p=0.745  | se(CR0)=0.01576 p=0.727  N=962 G=96
 M2 event study 2008                it2008                     b=-0.00804  se(CR1)=0.01117  95%CI[-0.03022,+0.01415]  p=0.474  | se(CR0)=0.01043 p=0.441  N=962 G=96

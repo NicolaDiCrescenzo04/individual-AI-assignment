@@ -61,6 +61,16 @@ w_eq = wald_R(f, [("it2008", "it2007"), ("it2009", "it2008")],
 
 tab.to_csv(f"{OUT}/m2_event_study.csv", index=False, float_format="%.10g")
 
+# drift flag required by plan.md ("same sign and grow in size toward 2010, even if insignificant")
+pre_b = [float(f["b"][t]) for t in pre]
+same_sign = len({np.sign(x) for x in pre_b}) == 1
+grows = all(abs(pre_b[i]) < abs(pre_b[i + 1]) for i in range(len(pre_b) - 1))
+drift = (f"DRIFT FLAG (plan.md point 2): pre coefficients = "
+         f"{', '.join(f'{x:+.5f}' for x in pre_b)}; all same sign = {same_sign}; "
+         f"magnitude grows toward 2010 = {grows}. Falsified if the signs differed or the "
+         f"magnitudes fell; this flag is a warning, not proof (joint p above).")
+print(drift)
+
 notes = (
     "M2 — event study, all 962 firm-years, no rows dropped; 2010 is the omitted reference year.\n"
     "Formula: prop_attn_it = a_i + lambda_t + sum_{k != 2010} b_k*(Italy_i x 1[year_f=k]) + e_it, with "
@@ -73,6 +83,7 @@ notes = (
     f"Joint zero test 2007-2009: F({w_pre['df1']},{w_pre['df2']})={w_pre['F']:.3f}, p={w_pre['p']:.4f}.\n"
     f"Joint equality test 2007=2008=2009: F({w_eq['df1']},{w_eq['df2']})={w_eq['F']:.3f}, p={w_eq['p']:.4f}.\n"
     f"Joint zero test 2011-2017: F({w_post['df1']},{w_post['df2']})={w_post['F']:.3f}, p={w_post['p']:.4f}.\n"
+    + drift + "\n"
 )
 pd.DataFrame([w_pre, w_eq, w_post])[["test", "terms", "F", "df1", "df2", "p"]].to_csv(
     f"{OUT}/m2_joint_tests.csv", index=False, float_format="%.10g")

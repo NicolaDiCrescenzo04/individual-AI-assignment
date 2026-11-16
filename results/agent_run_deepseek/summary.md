@@ -36,7 +36,8 @@ Year by year, from the event study (each number is the Italy-minus-Greece gap in
   insignificant. Being relative to 2010, these say the Italy−Greece gap was *smaller* in 2007–2009
   than in 2010, by 0.55, 0.80 and 1.38 points. They are all negative and grow in size toward 2010 —
   the pattern the plan asks me to flag as a warning, though none is significant and the joint test
-  does not reject (p = 0.634 below).
+  does not reject (p = 0.634 below). The flag is computed explicitly in `m2_event_study.txt`
+  (DRIFT FLAG line).
 - 2011 +0.0060 (p = 0.618): essentially nothing in the year of enactment.
 - 2012 +0.0305 (p = 0.027), 2013 +0.0341 (p = 0.003), 2014 +0.0346 (p = 0.032),
   2015 +0.0335 (p = 0.047), 2016 +0.0377 (p = 0.014), 2017 +0.0552 (p = 0.008): a jump from
@@ -74,8 +75,8 @@ So the answer holds in sign and rough size across every specification: **positiv
 
 **(1) "The DiD estimate is zero or negative, or its confidence interval clearly includes zero."**
 This did **not** happen. The estimate is +0.0395 with CI [+0.0167, +0.0622], which excludes zero;
-it also excludes zero under the uncorrected convention (SE 0.0108, p < 0.001), and M0, M3a and
-both 2012 versions are positive and significant. The only estimate whose interval includes zero is
+it also excludes zero under the uncorrected convention (SE 0.0108, p < 0.001), and M0, M3a, the full-panel
+2012 versions and the 2010-vs-2012 2×2 are all positive and significant. The only estimate whose interval includes zero is
 the 2010-vs-2012 *fixed-effects* model under CR1 (CI [−0.0057, +0.0705]), and its own 2×2
 counterpart on the same 185 rows excludes zero. This criterion is not met.
 
@@ -88,11 +89,13 @@ years gives F(2,95) = 0.195 (p = 0.823) (`m2_joint_tests.csv`).
 same sign (negative) and their magnitude grows toward the reference year 2010 (−0.55, −0.80,
 −1.38 percentage points). Because they are measured relative to 2010, this means the Italy−Greece
 gap in each of 2007–2009 was smaller than in 2010 and the shortfall grew as 2010 approached; it
-does not mean Italy was below Greece (the level gap is −0.0022, p = 0.893 in M0). If that upward
-movement had continued after 2010 it would produce a positive DiD even without the law, so this
-warning cuts *against* the finding. The magnitudes are at most 1.4 points against a 3.95-point
-estimate and the joint test does not reject, so I treat it as a caveat, not as evidence against;
-but three pre years is weak power and **I am not sure** the pre-period is clean.
+does not mean Italy was below Greece (the level gap is −0.0022, p = 0.893 in M0). If the gap had
+kept moving in the direction it moved between 2009 and 2010, part of the post-2011 gap would
+appear without any law, so this warning cuts *against* the finding, not for it. On the other hand
+the three pre points are not on a straight line, the magnitudes are at most 1.4 points against a
+3.95-point estimate, and the joint test does not reject (p = 0.634); I therefore record the warning
+without treating it as evidence of divergence. Three pre years is weak power, and **I am not sure**
+the pre-period is clean.
 
 This criterion is therefore *not* met in the sense of a detectable divergence, but it is not
 cleared cleanly either.
