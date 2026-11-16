@@ -10,3 +10,4 @@
 - Derive every unit from the formula in data/raw/metadata.txt and write the formula next to it.
 - Before writing any number, check that it appears in a results/ file. If it does not, add it to the script, rerun it, then write it. 
 - When you explain why two numbers differ, test the explanation in code (e.g. turn the option off and recompute) before writing it.
+- Describe results year by year or coefficient by coefficient from the table, and apply every criterion written in the plan before summarising.
