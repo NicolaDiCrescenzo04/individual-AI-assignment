@@ -13,3 +13,5 @@
 - Describe results year by year or coefficient by coefficient from the table, and apply every criterion written in the plan before summarising.
 - Write every model formula in full in the plan and check that the term whose coefficient answers the question is in it.
 - When significance depends on a small-sample correction, report the result under each standard convention and say which one is which.
+- Before calling something verified, say what result of the check would have proved you wrong.
+- Event-study coefficients are relative to the omitted year: describe them that way, never as a level difference between groups.

@@ -47,4 +47,5 @@ prop_attn_it = α_i + λ_t + Σ_{k ≠ 2010} β_k · (Italy_i × 1[year_f = k]) 
 ## What would prove the theory wrong
 - The DiD estimate is zero or negative, or its confidence interval clearly includes zero.
 - Italian and Greek firms were already diverging before 2011 (pre-trends), so the comparison is not credible.
+  Also flag, as a warning and not as proof, pre-2011 coefficients that all have the same sign and grow in size toward 2010, even if none is significant.
 - The effect disappears once report type (`sustain`) is taken into account, meaning it is driven by firms switching to sustainability reports rather than by the quota.
