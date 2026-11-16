@@ -1,0 +1,121 @@
+M0 and M1 estimation (plan.md) on data/raw/data.csv
+Script: scripts/m0_m1_did.py | seed: 20261116 (no stochastic step; logged per AGENTS.md)
+Run date: 2026-11-16
+
+Libraries and estimators used
+  pandas 3.1.1, numpy 2.5.4, scipy 1.18.1
+  statsmodels 0.15.0: OLS (M0), OLS with C(companyid) + C(year_f) dummies (M1)
+  linearmodels: PanelOLS cross-check of M1 only (see section below)
+
+Model formulas (exactly as estimated)
+  M0: prop_attn ~ 1 + italy + post + italy:post
+  M1: prop_attn ~ 1 + quota + C(companyid) + C(year_f)
+  Cross-check M1: PanelOLS(prop_attn ~ quota, entity_effects=True, time_effects=True)
+
+Units (formulas from data/raw/metadata.txt)
+  prop_attn: proportion of report tokens matching a curated gender-equality
+             dictionary / total tokens. Unit: proportion (0-1). Used as-is.
+  quota:     1 for Italian firm-years from 2011 onward, else 0 (metadata.txt).
+  italy, post: derived below; italy:post = Italy_i x Post_t (unit: binary 0/1).
+
+## Load
+rows read: 962, columns: 8
+dtypes cast to int: quota, companyid, year, sustain, year_f (floats in file, integer codes)
+rows after dtype cast: 962 (no filter)
+
+## Integrity checks (reason: confirm panel structure before any derivation)
+duplicate (companyid, year_f) rows: 0
+company <-> companyid is 1:1 for all rows: True
+missing prop_attn values: 0
+missing quota values: 0
+All integrity checks passed.
+
+## Derivation of italy (Italy_i) and post (Post_t)
+No country column exists. italy is inferred from quota:
+  italy_i = 1 if firm i has quota = 1 in ANY row, else 0 (metadata.txt defines
+  quota = 1 exactly for Italian firm-years from 2011 onward, 0 for all Greek rows).
+  post_t = 1 if year_f >= 2011, else 0 (calendar-based, per plan.md).
+rows after deriving italy and post: 962 (column derivation only, no filter)
+firms classified Italian (ever quota=1): 52 (metadata: 52)
+firms classified Greek (never quota=1): 44 (metadata: 44)
+rows where (italy==1 & post==1) != (quota==1): 0
+rows of Greek-classified firms with quota=1: 0
+Verification PASSED: italy x post reproduces quota in all 962 rows; group sizes match metadata (52/44).
+
+## Panel diagnostics (counts only; no row is dropped)
+firms: 96; firm-years: 962
+observations per firm: min=5, median=11, max=11
+firms observed in all 11 years 2007-2017: 54
+firms with BOTH pre (<= 2010) and post (>= 2011) rows: 96 (italy: 52, greece: 44)
+firms with only pre rows: 0 (italy: 0, greece: 0) - contribute to M0 levels, not to beta
+firms with only post rows: 0 (italy: 0, greece: 0) - contribute to M0 levels, not to beta
+
+Firm 58 (known gap: no 2011 row; kept, no special handling)
+firm 58 year_f rows: [2008, 2009, 2010, 2012, 2013]
+firm 58 quota by row: {2008: 0, 2009: 0, 2010: 0, 2012: 1, 2013: 1}
+firm 58 pre rows (<= 2010): 3, post rows (>= 2011): 2
+Handling: Post_t is calendar-based (plan.md), so firm 58's 2012-2013 rows are
+post=1/quota=1; the missing 2011 row simply contributes one fewer observation.
+rows after diagnostics: 962 (still 962; nothing dropped)
+
+## Clustering and confidence intervals
+all models: standard errors clustered by companyid; clusters G = 96;
+manual CI method (label: 't(G-1) CI'): 95% CI = coef +/- t(df=95) x clustered SE;
+critical value t(0.975, 95) = 1.985251 (scipy.stats.t.ppf)
+statsmodels' own conf_int() is reported alongside and labelled 'statsmodels CI'.
+Note: statsmodels applies use_t=False here, so its CI is the normal-approximation
+CI (coef +/- 1.959964 x SE), while the manual 't(G-1) CI' uses t(95);
+both are printed for every coefficient so the difference is visible, not hidden.
+
+## M0 - basic DiD (2x2): prop_attn ~ italy + post + italy:post
+statsmodels cov_kwds (correction actually applied, read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
+
+### M0 coefficients (clustered by companyid)
+term                    coef      cl. SE   sm CI low  sm CI high     t95 low    t95 high
+italy              -0.002213    0.016386   -0.034329    0.029903   -0.034743    0.030318
+post               -0.008197    0.008458   -0.024775    0.008380   -0.024989    0.008594
+italy:post          0.038785    0.011571    0.016106    0.061464    0.015813    0.061757
+N (firm-years): 962; firms (clusters): 96
+statsmodels df_resid used by its conf_int(): 958.0
+
+Reading (plan.md): italy:post = beta, the DiD estimate: the extra change in
+Italian firms after 2011 compared with Greek firms. Associations, not causal claims.
+
+## M1 - two-way fixed effects DiD: prop_attn ~ quota + C(companyid) + C(year_f)
+quota IS the verified interaction italy x post; firm dummies absorb italy,
+year dummies absorb post, so the quota coefficient is beta of plan.md.
+statsmodels cov_kwds (correction actually applied, read at run time): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
+
+### M1 coefficient (clustered by companyid)
+term                    coef      cl. SE   sm CI low  sm CI high     t95 low    t95 high
+quota               0.039458    0.011463    0.016990    0.061925    0.016701    0.062214
+N (firm-years): 962; firms (clusters): 96
+statsmodels df_resid used by its conf_int(): 855.0
+
+Reading (plan.md): beta = the DiD estimate, comparing each firm with itself
+over time, Italian vs Greek change after 2011. Associations, not causal claims.
+
+## Cross-check of M1 with linearmodels PanelOLS
+linearmodels 7.1; fit options passed: cov_type='clustered', cluster_entity=True, group_debias=False
+Note: linearmodels 7.1 does not accept small_sample with cov_type='clustered';
+its small-sample options there are group_debias and debiased.
+cov_type reported by result object: Clustered; covariance estimator: Clustered
+
+                                          statsmodels M1        PanelOLS
+beta (quota)                                  0.03945753      0.03945753
+clustered SE (default fit, debiased)          0.01146299      0.01140906
+SE (debiased=False, raw CRV1)                                 0.01140239
+SE (group_debias=True)                                        0.01145629
+coefficient difference (statsmodels - PanelOLS): 1.318e-16
+SE ratio (statsmodels / PanelOLS raw CRV1): 1.005314
+
+Small-sample corrections, as read from the fitted objects:
+- statsmodels: use_correction=True, use_t=False, adjust_df=True (Standard Errors are robust to cluster correlation (CRV1)). Its SE is 1.00531x the linearmodels raw CRV1 SE,
+  consistent with a G/(G-1)-type cluster factor (sqrt(96/95) = 1.00525);
+  the remaining ~0.006% gap between the two libraries is numerical
+  (dummy-variable LSDV vs demeaned estimation) - I am not sure of its exact source.
+- linearmodels: default fit uses debiased=True (factor 1.00058); with
+  group_debias=True instead its SE (0.01145629) is within 0.06% of statsmodels'.
+Conclusion: the two implementations agree on beta exactly; the SEs differ only
+through the documented correction conventions, so the statsmodels M1 estimate stands.
+

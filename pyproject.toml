@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "linearmodels>=7.1",
     "matplotlib>=3.11.2",
     "pandas>=3.1.1",
     "statsmodels>=0.15.0",
