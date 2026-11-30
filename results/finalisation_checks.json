@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-28",
+  "audit": "scripted reproduction from a clean copy; not a new independent verification",
+  "absolute_tolerance": 1e-12,
+  "checks": {
+    "raw_files": {
+      "data/raw/metadata.txt": {
+        "sha256": "313d4221a33e903b91c9a0d18a5c3d92bbe1c9f8f402f1bfb518072ef666f78a",
+        "unchanged": true
+      },
+      "data/raw/.gitkeep": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "unchanged": true
+      },
+      "data/raw/data.csv": {
+        "sha256": "e7a25901cae1d1a00a86567bbc1c285ed2ab23166c1bfdc4423b3134e05ea474",
+        "unchanged": true
+      }
+    },
+    "autonomous_outputs_unchanged": {
+      "agent_run_glm": true,
+      "agent_run_deepseek": true
+    },
+    "original_estimation_scripts_unchanged": true,
+    "mistakes_record_unchanged": true,
+    "preceding_plan_preserved": true,
+    "numerical_reproduction": {
+      "m0_m1_coefficients.csv": {
+        "matches": true,
+        "maximum_absolute_difference": 0.0
+      },
+      "m2_event_study_coefficients.csv": {
+        "matches": true,
+        "maximum_absolute_difference": 0.0
+      },
+      "m3_robustness_coefficients.csv": {
+        "matches": true,
+        "maximum_absolute_difference": 5.342948306008566e-15
+      }
+    },
+    "descriptives_identical": true,
+    "headline_calculator_output_identical": true,
+    "broken_links_in_new_reading_material": []
+  },
+  "all_checks_passed": true
+}

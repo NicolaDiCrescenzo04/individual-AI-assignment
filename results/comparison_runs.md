@@ -1,5 +1,7 @@
 # Comparing the runs
 
+Reading note added on 28 November 2026: this file compares the original runs. The final interpretation is in `validated_analysis.md`; the unedited autonomous outputs are retained as evidence of the errors discussed in `../mistakes.md`. Wording clarifications made after the runs are documented in `../verification/finalisation_notes.md` and do not change their estimates.
+
 Four ways of getting the same numbers, all on `data/raw/data.csv`:
 
 - **Workflow**: the main analysis done step by step with GLM-5.3-Flash Free (OpenCode web interface v2.2.5). One session per model, plan first, me reading every plan and output before saying go. Files: `scripts/m0_m1_did.py`, `scripts/m2_event_study.py`, `scripts/m3_robustness.py` and their outputs in `results/`.
@@ -26,7 +28,7 @@ The point estimates are the same everywhere. That's expected here: once the samp
 
 ## Where the runs actually differ
 
-**What "2012 vs 2010" means.** The workflow ran it on the 2010 and 2012 rows only, both as a 2x2 and with firm FE. Both agent runs also added a full-panel version with Post redefined as 2012 onwards, which treats 2011 as a pre year (0.0415). GLM only estimated the 2x2 on the two-year sample and didn't say so in choices.md. The question in plan.md is ambiguous, and each run settled it differently without asking.
+**What "2012 vs 2010" means.** The workflow ran it on the 2010 and 2012 rows only, both as a 2x2 and with firm FE. Both agent runs also added a full-panel version with Post redefined as 2012 onwards, which treats 2011 as a pre year (0.0415). GLM only estimated the 2x2 on the two-year sample and didn't say so in choices.md. The wording available during the runs was ambiguous, and each run settled it differently without asking. The final editorial clarification distinguishes these exercises; it does not retroactively change what the agents were given.
 
 **The second SE convention.** All three runs report two. The workflow uses statsmodels' default plus the nested-FE convention (firm dummies left out of K, as in Stata's xtreg fe / reghdfe and fixest). Both agent runs use CR1 plus plain CR0 with normal critical values. This only matters for 2012 vs 2010 with firm FE: significant under nested-FE (workflow) and under CR0 (DeepSeek), not significant under statsmodels' default.
 

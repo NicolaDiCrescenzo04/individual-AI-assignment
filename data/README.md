@@ -48,7 +48,8 @@ sustainability/social) per company per calendar year.
    Greece" but is not directly verified by any column in the file.
 2. Firm `companyid` 58 (`company` 318204) has **no 2011 row**; its rows
    cover 2008–2010 and 2012–2013, so its `quota` goes 0 (2010) → 1
-   (2012) and its first treated year is 2012 rather than 2011.
+   (2012). Its first observed row with `quota=1` is therefore in 2012;
+   this is an observation gap, not evidence of a later policy-adoption date.
 3. Of the 201 missing `pct_rev_change` values, 96 are on each firm's
    first observed row (no prior-year revenue available). The remaining
    105 are on the 866 non-first firm rows; of those rows, 27 follow a

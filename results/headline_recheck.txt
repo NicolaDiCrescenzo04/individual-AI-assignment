@@ -1,0 +1,6 @@
+rows 962 firms 96 italian firms 52
+quota == italy*post on every row: True
+DiD from the four means: 0.038785
+M0 beta 0.038785  SE 0.011571
+M1 beta 0.039458  SE 0.011409 (linearmodels default)
+M1 SE with no small-sample correction (statsmodels): 0.010756
