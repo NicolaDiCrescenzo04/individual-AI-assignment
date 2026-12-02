@@ -16,3 +16,15 @@
 - Before calling something verified, say what result of the check would have proved you wrong.
 - Event-study coefficients are relative to the omitted year: describe them that way, never as a level difference between groups.
 - Run every script with uv run so all results come from the project environment.
+
+## Using the DiD pipeline on a new dataset
+
+- Read the dataset's `README` and `metadata.txt` before filling in anything; do not infer the panel's columns from the data alone.
+- Copy `plan_template.md` to a plan for the new dataset and fill every `<placeholder>`; copy `config/original.json` to `config/<name>.json` and change only the dataset-specific values.
+- Define the treated group from a group-membership column or an explicit list of units, never from the outcome and never only from post-treatment data. If membership has to be inferred (as `quota` is for the original data), check the inference against an independent source and write that check down.
+- Take the reference year and the treatment start from the documentation, not from looking at the results.
+- Run `uv run python scripts/did_pipeline.py --config config/<name>.json` and read `results/generic/<name>/` (`report.txt`, `coefficients.csv`, `tests.csv`).
+- Report both CI conventions (normal and `t(G-1)`) for every coefficient, and say which one each p-value and interval uses.
+- Event-study coefficients are relative to the reference year; describe them that way.
+- Read the joint pre-trend test, the linear slope `rho` and the drift warning before the DiD estimate. The drift warning does not fire on a steady linear pre-trend (on the simulated `sim_pretrend` panel it is `False` while the joint test and the slope reject), so it never replaces the two tests.
+- Run `verification/simulate_panel.py` and `verification/placebo_original.py` once and check that the pipeline recovers the known effects before trusting it on new data.
