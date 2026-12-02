@@ -30,3 +30,5 @@ Successful reproduction shows that the existing scripts regenerate the saved num
 ## Submission presentation
 
 The deadline is 6 December 2026. The brief doesn't prescribe a format, so I chose PDF for reading. The PDF, kept outside this repository, combines the validated analysis, complete error record (without its unused template), comparison of runs and verification evidence. The original Markdown files and original agent outputs remain in the supporting project folder and ZIP. Producing the PDF changes the presentation, not the estimates or the original error record.
+
+Update, 2 December 2026: the submission instructions now ask for a single GitHub repository with everything inside it, so the separate PDF is no longer part of the submission. The repository itself is the reading version: start from the root README.

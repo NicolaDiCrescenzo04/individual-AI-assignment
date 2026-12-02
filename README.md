@@ -1,51 +1,94 @@
 # Corporate reporting on gender equality: analysis and agent audit
 
-This project compares changes in gender-equality attention in Italian and Greek corporate reports around the Italian board-gender quota reform. It combines a supervised analysis workflow, autonomous GLM and DeepSeek runs, a record of agent errors, and numerical cross-checks.
+Individual AI Project, 20595 Business Analytics. I used the OpenCode agent (GLM-5.3-Flash Free and DeepSeek V4.1 Flash Free) to run a difference-in-differences analysis of how much attention Italian and Greek corporate reports give to gender equality around the Italian board-gender quota law of 2011, and I kept a record of where the agent went wrong and how I found out.
 
-The reading version is a separate PDF that combines the analysis, the complete error record, the comparison of runs and the verification evidence. Submission date: **6 December 2026**.
+Everything for the submission is in this repository.
 
-## Reading order
+## Where to find each part
 
-| Read | File | Purpose |
-|---|---|---|
-| Start here | [Validated analysis](results/validated_analysis.md) | Research question, results, interpretation, limitations and source map |
-| Then | [Mistakes and reflection](mistakes.md) | What the agents got wrong, how the errors were detected, and lessons for future use |
-| Then | [Comparison of runs](results/comparison_runs.md) | Agreement in estimates, differences in choices and interpretation, and limits to independence |
-| Supporting evidence | [Verification record](verification/finalisation_notes.md) | What was rerun during finalisation, what could have failed, and what these checks establish |
-| Supporting evidence | [Plan](plan.md), [agent instructions](AGENTS.md), [data documentation](data/README.md) | Design, standing rules and variable definitions |
+| Part | Where |
+|---|---|
+| Code of the agents | [`scripts/`](scripts) (code the agent wrote), [`AGENTS.md`](AGENTS.md) (standing instructions), [`plan.md`](plan.md) (the design every prompt pointed to), [`prompts.md`](prompts.md) (the prompts I gave) |
+| Error analysis | [`mistakes.md`](mistakes.md): ten errors (M1–M10), each with where it was, how I found it, what is correct and why it happened. Supporting evidence in [`results/comparison_runs.md`](results/comparison_runs.md) and [`verification/`](verification) |
+| Reflection | [`reflection.md`](reflection.md) |
+| Results | [`results/validated_analysis.md`](results/validated_analysis.md): question, estimates, interpretation and limits |
 
-The analysis and the error record are the substantive deliverables. This reading order is an organisational choice, not a claim that the assignment requires a single report or PDF.
+## How the repository is structured
 
-## Which files contain the final interpretation?
+```
+.
+├── README.md                  this file
+├── AGENTS.md                  standing instructions loaded by the agent in every session
+├── plan.md                    question, theory, model formulas and what would prove the theory wrong
+├── prompts.md                 the prompts I gave the agent, session by session
+├── mistakes.md                error analysis: where the agent went wrong and how I found out
+├── reflection.md              one-page reflection
+├── data/
+│   ├── README.md              every column, its meaning and units (written with the agent, checked by me)
+│   ├── raw/                   the dataset and its metadata as given; never edited
+│   └── derived/               empty: every script reads data/raw/ directly
+├── scripts/                   all the code, in the order it runs
+│   ├── make_data_readme_stats.py   numbers used in data/README.md
+│   ├── m0_m1_did.py                M0 (2x2 DiD) and M1 (two-way fixed effects)
+│   ├── m2_event_study.py           M2 event study, figure and pre-trend tests
+│   ├── m3_robustness.py            M3 robustness: sustain control and 2012 vs 2010
+│   ├── build_validated_analysis.py builds results/validated_analysis.md from the result files
+│   ├── reproduce_workflow.sh       reruns the whole main workflow
+│   ├── agent_run_glm/              GLM agent run, written in one go with no interaction
+│   └── agent_run_deepseek/         DeepSeek agent run, same prompt, other model
+├── results/
+│   ├── validated_analysis.md       final interpretation
+│   ├── comparison_runs.md          workflow vs the two agent runs vs the hand recomputation
+│   ├── m0_m1_did.txt, m2_event_study.txt, m3_robustness.txt   outputs of the main workflow
+│   ├── *.csv, m2_event_study.png   tables and figure
+│   ├── agent_run_glm/              original GLM agent output, mistakes included
+│   └── agent_run_deepseek/         original DeepSeek agent output
+├── verification/
+│   ├── recompute_headline.py       headline number recomputed without the agent
+│   ├── recompute_headline_output.txt
+│   ├── finalisation_notes.md       what was rerun and changed in the last pass
+│   ├── plan_before_finalisation.md plan.md before the last editorial pass
+│   └── editorial_changes.patch     diff of that pass
+├── pyproject.toml, uv.lock, .python-version   Python environment
+└── src/individualaiassignment/  placeholder created by `uv init`; not used (the code is in scripts/)
+```
 
-Use `results/validated_analysis.md` together with `mistakes.md` and `results/comparison_runs.md`.
+The brief's layout puts the code in `src/`. I kept it in `scripts/` instead, split into the main workflow and one folder per agent run, so it's clear which code came from which run.
 
-The folders `results/agent_run_glm/` and `results/agent_run_deepseek/` contain the **original autonomous outputs**, including known mistakes. They are preserved as audit evidence. Their summaries must not be treated as the final interpretation; see `ORIGINAL_OUTPUTS.md` in each folder. Main workflow tables, CSVs and the event-study figure are in `results/`.
+## Suggested reading order
+
+1. [`results/validated_analysis.md`](results/validated_analysis.md): what the analysis finds.
+2. [`mistakes.md`](mistakes.md): where the agent went wrong.
+3. [`results/comparison_runs.md`](results/comparison_runs.md): the step-by-step workflow against the two autonomous runs.
+4. [`reflection.md`](reflection.md).
+5. [`verification/finalisation_notes.md`](verification/finalisation_notes.md), [`plan.md`](plan.md), [`AGENTS.md`](AGENTS.md), [`prompts.md`](prompts.md), [`data/README.md`](data/README.md) as supporting material.
+
+The folders `results/agent_run_glm/` and `results/agent_run_deepseek/` hold the original autonomous outputs, mistakes included. I kept them unchanged as evidence; they are not the final interpretation (see `ORIGINAL_OUTPUTS.md` in each folder).
 
 ## Reproduce the main workflow
 
-Requirements: `uv` and the Python version recorded in `.python-version`. Run the commands from this project folder. The lockfile records package versions.
+Requirements: `uv` and the Python version in `.python-version`. Run from this folder; the lockfile pins the package versions.
 
 ```sh
 uv sync --locked
 bash scripts/reproduce_workflow.sh
 ```
 
-The script runs the existing descriptive and main-analysis scripts, reruns the separate headline calculator, and rebuilds the validated summary from their outputs. It does not call a language-model API or modify `data/raw/`. It regenerates main workflow outputs and their run dates; use a copy of the folder if you want to retain those files byte for byte. Original autonomous outputs are not regenerated by this command.
+This reruns the descriptive and main-analysis scripts, the separate headline calculator and the validated summary. It doesn't call any language model and doesn't touch `data/raw/`. It overwrites the main workflow outputs (and their run dates), so use a copy of the folder if you want to keep them byte for byte. The original agent-run outputs are not regenerated.
 
-To rerun only the separate headline calculator:
+To rerun only the headline calculator:
 
 ```sh
 uv run --no-sync python verification/recompute_headline.py
 ```
 
-To regenerate the historical autonomous analyses, use a separate copy of the folder. Their generated outputs will be overwritten; prose summaries and choices are original session artifacts and are not recreated by rerunning Python.
+To rerun the two agent runs, use a separate copy of the folder (their outputs get overwritten; their summaries and choices lists are session records and are not recreated by Python):
 
 ```sh
-# Original GLM numerical pipeline
+# GLM agent run
 uv run --no-sync python scripts/agent_run_glm/run_analysis.py
 
-# Original DeepSeek numerical pipeline, in dependency order
+# DeepSeek agent run, in order
 uv run --no-sync python scripts/agent_run_deepseek/00_descriptives.py
 uv run --no-sync python scripts/agent_run_deepseek/01_m0.py
 uv run --no-sync python scripts/agent_run_deepseek/02_m1.py
@@ -54,12 +97,10 @@ uv run --no-sync python scripts/agent_run_deepseek/04_m3.py
 uv run --no-sync python scripts/agent_run_deepseek/05_tables.py
 ```
 
-For an environment already installed locally, the corresponding offline invocation is `uv run --offline --no-sync python <script>`.
+Offline, with the environment already installed: `uv run --offline --no-sync python <script>`.
 
-## Provenance and finalisation
+## Provenance
 
-The original project identifies OpenCode with GLM-5.3-Flash Free and DeepSeek V4.1 Flash Free. The comparison file records that DeepSeek received instructions updated after earlier errors, so agreement does not establish equal-context or fully independent validation. Original prompts are described in the project record; this submission does not claim to include complete session transcripts or to reconstruct missing historical context.
+The analyses were run in OpenCode with GLM-5.3-Flash Free and DeepSeek V4.1 Flash Free (dates and models for each step in `mistakes.md` and `prompts.md`). The DeepSeek run read AGENTS.md and plan.md after rules prompted by the GLM mistakes had been added, so the two runs didn't start from the same context and their agreement isn't a fully independent check. I didn't export full session transcripts; the prompts I recorded are in `prompts.md`.
 
-On 28 November 2026 the text went through a final editorial pass and the main workflow was rerun from a clean copy as a reproduction check. What changed, and what that rerun does and doesn't show, is in `verification/finalisation_notes.md`.
-
-The submission copy leaves out `.git`, `.venv`, caches and local secret files. The raw dataset and metadata are unchanged. The brief doesn't prescribe a format, so I chose PDF for reading; the ZIP keeps all the supporting files.
+On 28 November 2026 I did a last editorial pass and reran the main workflow from a clean copy. What changed, and what that rerun does and doesn't show, is in `verification/finalisation_notes.md`.
