@@ -1,0 +1,48 @@
+Reference check: generic pipeline vs existing results/
+Generated: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/original
+Tolerance: |delta coef| and |delta SE| <= 1e-08; N and G exact
+
+## Config assertions (agreement must not come from a different specification)
+  PASS data_path: 'data/raw/data.csv' == 'data/raw/data.csv'
+  PASS unit_col: 'companyid' == 'companyid'
+  PASS time_col: 'year_f' == 'year_f'
+  PASS outcome_col: 'prop_attn' == 'prop_attn'
+  PASS treatment_start: 2011 == 2011
+  PASS reference_year: 2010 == 2010
+  PASS cluster_col: 'companyid' == 'companyid'
+  PASS controls: ['sustain'] == ['sustain']
+  PASS treated.from_indicator: 'quota' == 'quota'
+
+## Coefficient comparisons
+  PASS M0 treated:post vs italy:post: coef 0.038784743880 vs 0.038784743880 (|d|=0.00e+00); SE 0.011571211191 vs 0.011571211191 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M0 treated vs italy: coef -0.002212885940 vs -0.002212885940 (|d|=0.00e+00); SE 0.016386123746 vs 0.016386123746 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M0 post vs post: coef -0.008197394539 vs -0.008197394539 (|d|=0.00e+00); SE 0.008458149309 vs 0.008458149309 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M1 treated_post vs quota: coef 0.039457527561 vs 0.039457527561 (|d|=0.00e+00); SE 0.011462987265 vs 0.011462987265 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2007: coef -0.005501573028 vs -0.005501573028 (|d|=0.00e+00); SE 0.016885057986 vs 0.016885057986 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2008: coef -0.008037532950 vs -0.008037532950 (|d|=0.00e+00); SE 0.011174126827 vs 0.011174126827 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2009: coef -0.013799142972 vs -0.013799142972 (|d|=0.00e+00); SE 0.010553851519 vs 0.010553851519 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2011: coef 0.006027188737 vs 0.006027188737 (|d|=0.00e+00); SE 0.012042162971 vs 0.012042162971 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2012: coef 0.030522580058 vs 0.030522580058 (|d|=0.00e+00); SE 0.013576364963 vs 0.013576364963 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2013: coef 0.034078180838 vs 0.034078180838 (|d|=0.00e+00); SE 0.011286861120 vs 0.011286861120 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2014: coef 0.034617803897 vs 0.034617803897 (|d|=0.00e+00); SE 0.015900255530 vs 0.015900255530 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2015: coef 0.033493803694 vs 0.033493803694 (|d|=0.00e+00); SE 0.016644948515 vs 0.016644948515 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2016: coef 0.037655242684 vs 0.037655242684 (|d|=0.00e+00); SE 0.014988190318 vs 0.014988190318 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS M2 ev_2017: coef 0.055162855121 vs 0.055162855121 (|d|=0.00e+00); SE 0.020231141423 vs 0.020231141423 (|d|=0.00e+00); N 962/962; G 96/96
+  PASS pre-trend treated:year_c vs italy:year_c: coef 0.000698907524 vs 0.000698907524 (|d|=0.00e+00); SE 0.005662809632 vs 0.005662809632 (|d|=0.00e+00); N 345/345; G 96/96
+  PASS M3 treated_post vs quota: coef 0.026431024275 vs 0.026431024275 (|d|=3.68e-16); SE 0.009590531083 vs 0.009590531083 (|d|=1.91e-17); N 962/962; G 96/96
+  PASS M3 sustain vs sustain: coef 0.115131503386 vs 0.115131503386 (|d|=4.16e-17); SE 0.012687714200 vs 0.012687714200 (|d|=5.03e-17); N 962/962; G 96/96
+
+## Sample-size checks
+  PASS M1: N=962, G=96 (expected 962, 96)
+  PASS M2: N=962, G=96 (expected 962, 96)
+
+## Joint pre test and drift flag
+  PASS joint pre p (F(q,G-1)): 0.6341969106 vs 0.6341970000; 6 dp 0.634197 vs 0.634197
+  PASS drift flag: True vs True
+
+## Headline numbers at 6 dp
+  PASS M0 treated:post coef: 0.0387847439 -> 0.038785 (expected 0.038785)
+  PASS M1 treated_post coef: 0.0394575276 -> 0.039458 (expected 0.039458)
+  PASS M1 treated_post SE: 0.0114629873 -> 0.011463 (expected 0.011463)
+
+RESULT: PASS

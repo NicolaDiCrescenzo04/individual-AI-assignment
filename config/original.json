@@ -1,0 +1,16 @@
+{
+  "data_path": "data/raw/data.csv",
+  "unit_col": "companyid",
+  "time_col": "year_f",
+  "outcome_col": "prop_attn",
+  "treated": {
+    "from_indicator": "quota",
+    "expected_counts": {"treated": 52, "control": 44}
+  },
+  "treatment_start": 2011,
+  "reference_year": 2010,
+  "cluster_col": "companyid",
+  "controls": ["sustain"],
+  "outcome_unit": "proportion = (report tokens matching the gender-equality dictionary) / (total tokens), data/raw/metadata.txt",
+  "notes": "Reproduces plan.md on data/raw/data.csv: Italian vs Greek listed firms, 2007-2017. No country column: treated = firms with quota==1 in any row (metadata.txt defines quota=1 iff Italian and year_f>=2011); 52/44 units expected. Reference year 2010 = treatment_start-1. M3 control sustain is report type (potentially post-treatment: bad-control caveat)."
+}
