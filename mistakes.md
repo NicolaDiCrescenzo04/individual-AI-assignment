@@ -89,3 +89,35 @@
 - What is correct (with evidence: file, script, number): slope +0.0007 per year, SE 0.0057, p = 0.90 (N = 345). I then had the agent add the same test to scripts/m2_event_study.py, and it got identical numbers. Neither direction is supported, and the "Direction check" now says so. GLM picked the 2007→2009 segment, DeepSeek the 2009→2010 jump: each read a direction off a different pair of points.
 - Why it went wrong (prompt? missing context? silent choice? model limit?): with only four noisy points there's always a story to tell, and nothing in the prompt made the agent test the direction before writing it. Running a second model is what exposed it: each output looked reasonable on its own.
 - What it implies for relying on the agent next time / rule added to AGENTS.md: when two models disagree, that's a sign the claim was never tested, and the cheapest check is to run both on the same question. A side finding from the same diff: the first M2 run had used a different Python environment (pandas 3.0.3, statsmodels 0.14.6) from the rest of the project (pandas 3.1.1, statsmodels 0.15.0). The numbers didn't change, but the agent hadn't said which interpreter it used. Rule added: "Run every script with uv run so all results come from the project environment."
+
+### M11 — Template tied the M0/M1 pre period to the event-study reference year
+- Session / date / model: OpenCode CLI (`opencode run`, v2.2.5), 02/12/2026, DeepSeek V4.1 Flash Free (GLM-5.3-Flash Free answered "Model unavailable" that day). Task: plan plan_template.md, a fill-in version of plan.md for other panel datasets. Plan agent, no file written.
+- What the agent did or claimed: in the Question and in "Groups and periods" the proposed template defined the pooled pre period as `<first_year>`–`<reference_year>`.
+- How I found out (what I checked, how, against what): read the proposed text against plan.md, which says that the event-study reference year and the pooled pre/post split are different things.
+- What is correct (with evidence: file, script, number): the M0/M1 pre period is `<first_year>`–`<treatment_start_year> − 1`; the reference year only enters M2. On the original data the two coincide (2010 = 2011 − 1), so the mistake is invisible there, but a user who picks another reference year would silently change the M0/M1 sample. Fixed in plan_template.md (§1 and §4).
+- Why it went wrong (prompt? missing context? silent choice? model limit?): generalising, the agent merged two placeholders that happen to have the same value in the only dataset it had seen. The distinction was written in plan.md, so it was there to be read.
+- What it implies for relying on the agent next time / rule added to AGENTS.md: when something is generalised from one example, every value that coincides in that example is a candidate for this mistake. No new rule; the test on a simulated panel with different years (T2) is the check that would catch it in code.
+
+### M12 — Wrong claim that the reference year does not help estimate the pre-trend slope
+- Session / date / model: same plan session as M11.
+- What the agent did or claimed: for the linear pre-trend test on years ≤ r it wrote that "the reference year enters with an interaction of exactly zero, so ρ is not estimated from that year".
+- How I found out (what I checked, how, against what): read the sentence against the regression. The trend variable is 0 in r, but the r observations are in the sample and, with unit and year fixed effects, they enter the fit; dropping them changes ρ.
+- What is correct (with evidence: file, script, number): the sample is years ≤ r and the trend variable is 0 in r; those rows contribute to ρ. The pipeline estimates ρ on 345 rows (2007–2010), which reproduces results/m2_event_study.txt (0.000699, SE 0.005663, N = 345; results/generic/original/reference_check.txt). Without the 2010 rows N would be lower and ρ different.
+- Why it went wrong (prompt? missing context? silent choice? model limit?): a regressor equal to zero for some rows was read as "those rows don't count", which is a reasoning error about least squares, not missing context.
+- What it implies for relying on the agent next time / rule added to AGENTS.md: explanations of what a regression "uses" need the same test as explanations of library internals (M3). No new rule: the existing rule on testing explanations covers it.
+
+### M13 — Pre-trend flagged only when it has the same sign as the effect
+- Session / date / model: same plan session as M11.
+- What the agent did or claimed: under "What would prove the theory wrong" the template flagged the comparison as not credible if "ρ is significant with the same sign as the post-period movement".
+- How I found out (what I checked, how, against what): read it against plan.md, where diverging pre-trends make the comparison not credible whatever their direction.
+- What is correct (with evidence: file, script, number): a significant ρ of either sign breaks parallel trends. The sign only tells which way β is biased (same sign: overstated; opposite sign: understated), and that direction should only be claimed when ρ is significant (M10). Fixed in plan_template.md §6.
+- Why it went wrong (prompt? missing context? silent choice? model limit?): the agent mixed "is the design credible" with "which way would it be biased", and kept only the case that would inflate the estimate.
+- What it implies for relying on the agent next time / rule added to AGENTS.md: falsification criteria get narrowed quietly when they are rewritten; check them line by line against the original. No new rule.
+
+### M14 — Code pointing to a file outside the repository
+- Session / date / model: OpenCode web interface (v2.2.5, `opencode serve` on 127.0.0.1), 02/12/2026, DeepSeek V4.1 Flash Free. Task: build config/original.json, scripts/did_pipeline.py and scripts/check_generic_vs_reference.py from the design approved in the plan session. I passed the design as a file in a folder outside the repo, so that I didn't have to paste it.
+- What the agent did or claimed: the module docstring of scripts/did_pipeline.py said the pipeline "follows the approved design in /Users/.../opencode-prompts/01_pipeline_plan_approved.md", an absolute path on my machine.
+- How I found out (what I checked, how, against what): read the head of the file after the build.
+- What is correct (with evidence: file, script, number): the design the code follows is plan_template.md, which is in the repo; the docstring now says that (fixed by the agent in the next session, commit fe09242). Nobody else can open a path on my laptop, and it would also have put my home folder in the repository.
+- Why it went wrong (prompt? missing context? silent choice? model limit?): partly my prompt: I pointed the agent to a file outside the repo and it cited its source, as asked elsewhere in AGENTS.md. It didn't ask itself whether that source would exist for a reader.
+- What it implies for relying on the agent next time / rule added to AGENTS.md: anything the agent reads should be in the repo if the code is going to refer to it. No new rule; next time the plan goes into the repo first.
