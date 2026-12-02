@@ -1,0 +1,22 @@
+{
+  "data_path": "data/simulated/placebo_original.csv",
+  "unit_col": "companyid",
+  "time_col": "year_f",
+  "outcome_col": "prop_attn",
+  "treated": {
+    "column": "placebo_group",
+    "value": 1,
+    "expected_counts": {
+      "treated": 52,
+      "control": 44
+    }
+  },
+  "treatment_start": 2011,
+  "reference_year": 2010,
+  "cluster_col": "companyid",
+  "controls": [
+    "sustain"
+  ],
+  "outcome_unit": "proportion = (report tokens matching the gender-equality dictionary) / (total tokens), data/raw/metadata.txt",
+  "notes": "PLACEBO PANEL. {\"count_abs_ge_orig\": 0, \"n_control\": 44, \"n_firms\": 96, \"n_perm\": 200, \"n_treated\": 52, \"note\": \"Membership placebo: 52 of 96 firms randomly assigned; quota is the original policy indicator retained for provenance and is not used by this config. The written panel is separate from the 200 permutations.\", \"original_m1_beta\": 0.03945752756091687, \"p_perm\": 0.0, \"p_perm_plus1\": 0.004975124378109453, \"perm_mean\": 0.0008871348352619685, \"perm_sd\": 0.011407347945698853, \"reference_year\": 2010, \"seed\": 20261203, \"self_check_abs_diff\": 0.0, \"self_check_beta\": 0.03945752756091687, \"treatment_start\": 2011, \"written_beta\": -0.008818107711976683, \"written_se\": 0.012460881114200961, \"written_treated_firms\": [2, 3, 5, 8, 10, 11, 13, 18, 19, 21, 23, 24, 29, 30, 32, 35, 36, 37, 38, 39, 40, 43, 44, 45, 51, 54, 56, 57, 58, 62, 64, 65, 67, 68, 69, 70, 71, 72, 74, 75, 76, 79, 80, 81, 85, 86, 88, 89, 91, 93, 95, 96]}"
+}

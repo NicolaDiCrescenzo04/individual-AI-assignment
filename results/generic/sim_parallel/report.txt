@@ -1,0 +1,752 @@
+========================================================================
+DiD pipeline report
+Script: scripts/did_pipeline.py
+Config: config/sim_parallel.json
+Seed: 20261116 (fixed; no stochastic step)
+Run timestamp: 2026-12-02T15:28:53
+pandas 3.1.1; numpy 2.5.4; scipy 1.18.1; statsmodels 0.15.0; matplotlib 3.11.2
+No LLM/model API is called by this pipeline; 'model' below = statistical regression.
+========================================================================
+
+Data sha256: ec2be0d7d64fd8a1862feabffafff65b910a9a15d7fe1d2efaa8ad838b98e458
+
+## Config (resolved, exactly as used)
+{
+  "data_path": "data/simulated/sim_parallel.csv",
+  "unit_col": "school_id",
+  "time_col": "period",
+  "outcome_col": "score",
+  "treated": {
+    "column": "group_flag",
+    "value": 1,
+    "expected_counts": {
+      "treated": 48,
+      "control": 72
+    }
+  },
+  "treatment_start": 2015,
+  "reference_year": 2014,
+  "cluster_col": "school_id",
+  "controls": [
+    "x1"
+  ],
+  "outcome_unit": "simulated score points (linear index; not a proportion)",
+  "notes": "SIMULATED PANEL. {\"c_trend_to_post\": 6.9972691194111665, \"columns\": {\"control\": \"x1\", \"descriptive\": \"region_code\", \"membership\": \"group_flag\", \"outcome\": \"score\", \"time\": \"period\", \"unit\": \"school_id\"}, \"dgp\": \"score = mu + alpha_i + lambda_t + tau*group_flag*1[period>=2015] + pretrend_per_year*group_flag*(period-2014) + eps_it\", \"drop_count\": 42, \"drop_fraction\": 0.025, \"expected_m1_beta\": 0.05, \"expected_m1_beta_formula\": \"tau + pretrend_per_year * c_trend_to_post\", \"intercept_mu\": 0.1, \"n_control\": 72, \"n_rows_after\": 1638, \"n_rows_before\": 1680, \"n_treated\": 48, \"n_units\": 120, \"noise_sd\": 0.08, \"outcome_unit\": \"simulated score points (linear index; not a proportion)\", \"panel\": \"sim_parallel\", \"pretrend_per_year\": 0.0, \"reference_year\": 2014, \"seed\": [20261202, 1], \"treatment_start\": 2015, \"true_tau\": 0.05, \"unit_effect_sd\": 0.05, \"year_effect_sd\": 0.02, \"years\": \"2008-2021\"}"
+}
+
+## Data
+data/simulated/sim_parallel.csv (sha256 ec2be0d7d64fd8a1862feabffafff65b910a9a15d7fe1d2efaa8ad838b98e458)
+
+[rows] 0 -> 0 | config | schema validated; no data loaded yet
+[rows] 0 -> 1638 | load | read_csv data/simulated/sim_parallel.csv; 6 columns
+## Cast
+  school_id: int64 -> int64
+  period: int64 -> int64
+  group_flag: int64 -> int64
+[rows] 1638 -> 1638 | cast | integer codes cast where integral; no rows dropped
+[rows] 1638 -> 1638 | duplicates | 0 duplicate (unit, time) pairs
+[rows] 1638 -> 1638 | derive | treated and post derived; no rows dropped
+## Treated definition
+Source: column group_flag == 1
+Rule: D_i=1 if the unit's constant value equals the configured value
+Treated units: 48; control units: 72
+Expected counts: 48 treated / 72 control: PASS
+
+## Missing-value audit
+  school_id: 0 missing
+  period: 0 missing
+  group_flag: 0 missing
+  all columns missing counts: region_code=0, school_id=0, period=0, score=0, group_flag=0, x1=0, post=0, treated=0
+  outcome/controls missing counts: score=0, x1=0
+[rows] 1638 -> 1638 | missing audit | no missing outcome/control values; no rows dropped
+## Internal analysis frame
+[rows] 1638 -> 1638 | internal frame | safe internal names built; no rows dropped
+
+## Group x period table (rows)
+post       0    1  total
+treated                 
+0        490  493    983
+1        327  328    655
+total    817  821   1638
+Treated units observed in both periods: 48
+Clusters (G): 120
+[rows] 1638 -> 1638 | identification gates | group-period cells, both-period treated units, G >= 2
+
+## Time gates
+Time range: 2008..2021
+Pre years (< 2015): [2008, 2009, 2010, 2011, 2012, 2013, 2014] (817 rows, 120 units)
+Post years (>= 2015): [2015, 2016, 2017, 2018, 2019, 2020, 2021] (821 rows, 120 units)
+[rows] 1638 -> 1638 | time gates | pre/post present; reference year observed and pre-treatment
+
+## Models
+All models use statsmodels OLS with cov_type='cluster' and cov_kwds={'groups': cluster}: CRV1 with use_correction=True, use_t=False.
+Normal convention: SE from statsmodels; CI b +/- 1.959964*SE; p = 2*Phi(-|t|).
+t(G-1) convention: CI b +/- t(0.975, G-1)*SE; p = 2*t.sf(|t|, G-1).
+
+### M0
+Internal formula: Y ~ treated + post + treated:post
+Translated formula: score ~ 1 + treated + post + treated:post
+Outcome unit: simulated score points (linear index; not a proportion)
+Sample: all analysis rows
+N = 1638; G = 120; K = 4; design rank = 4 of 4
+cov_kwds (runtime): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
+Correction factor: 1.0051143095 = sqrt(G/(G-1)*(N-1)/(N-K)); max relative difference 2.22e-16; PASS
+conf_int() matches b +/- 1.959964*SE: max |difference| 0.00e+00; PASS
+        term      coef  se_cluster    t_stat  p_normal   p_tGm1  ci95_normal_low  ci95_normal_high  ci95_tGm1_low  ci95_tGm1_high
+   Intercept  0.105463    0.006493 16.243655  0.000000 0.000000         0.092738          0.118188       0.092607        0.118319
+     treated -0.003543    0.009938 -0.356518  0.721453 0.722084        -0.023022          0.015935      -0.023222        0.016135
+        post  0.000004    0.004960  0.000863  0.999312 0.999313        -0.009717          0.009725      -0.009816        0.009825
+treated:post  0.057443    0.007476  7.683984  0.000000 0.000000         0.042791          0.072096       0.042641        0.072246
+
+### M1
+Internal formula: Y ~ treated_post + C(unit) + C(time)
+Translated formula: score ~ 1 + treated_post + C(school_id) + C(period)
+Outcome unit: simulated score points (linear index; not a proportion)
+Sample: all analysis rows
+N = 1638; G = 120; K = 134; design rank = 134 of 134
+cov_kwds (runtime): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
+Correction factor: 1.0476532484 = sqrt(G/(G-1)*(N-1)/(N-K)); max relative difference 2.22e-16; PASS
+conf_int() matches b +/- 1.959964*SE: max |difference| 0.00e+00; PASS
+        term     coef  se_cluster    t_stat  p_normal   p_tGm1  ci95_normal_low  ci95_normal_high  ci95_tGm1_low  ci95_tGm1_high
+   Intercept 0.153598    0.008267 18.578590  0.000000 0.000000         0.137394          0.169802       0.137228        0.169969
+treated_post 0.058075    0.007816  7.430018  0.000000 0.000000         0.042756          0.073395       0.042598        0.073553
+
+## M2 event-year construction
+ year  treated_units  control_units  treated_rows  control_rows  m2_dummy
+ 2008             46             71            46            71  included
+ 2009             47             69            47            69  included
+ 2010             46             69            46            69  included
+ 2011             48             69            48            69  included
+ 2012             47             71            47            71  included
+ 2013             47             70            47            70  included
+ 2014             46             71            46            71 reference
+ 2015             45             72            45            72  included
+ 2016             47             68            47            68  included
+ 2017             48             71            48            71  included
+ 2018             48             70            48            70  included
+ 2019             47             72            47            72  included
+ 2020             47             69            47            69  included
+ 2021             46             71            46            71  included
+### M2
+Internal formula: Y ~ ev_2008 + ev_2009 + ev_2010 + ev_2011 + ev_2012 + ev_2013 + ev_2015 + ev_2016 + ev_2017 + ev_2018 + ev_2019 + ev_2020 + ev_2021 + C(unit) + C(time)
+Translated formula: score ~ 1 + ev_2008 + ev_2009 + ev_2010 + ev_2011 + ev_2012 + ev_2013 + ev_2015 + ev_2016 + ev_2017 + ev_2018 + ev_2019 + ev_2020 + ev_2021 + C(school_id) + C(period)
+Outcome unit: simulated score points (linear index; not a proportion)
+Sample: all analysis rows
+N = 1638; G = 120; K = 146; design rank = 146 of 146
+cov_kwds (runtime): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
+Correction factor: 1.0518578937 = sqrt(G/(G-1)*(N-1)/(N-K)); max relative difference 2.22e-16; PASS
+conf_int() matches b +/- 1.959964*SE: max |difference| 0.00e+00; PASS
+     term      coef  se_cluster    t_stat  p_normal   p_tGm1  ci95_normal_low  ci95_normal_high  ci95_tGm1_low  ci95_tGm1_high
+Intercept  0.173965    0.017517  9.931417  0.000000 0.000000         0.139633          0.208297       0.139281        0.208650
+  ev_2008 -0.022449    0.023418 -0.958616  0.337752 0.339696        -0.068347          0.023449      -0.068818        0.023921
+  ev_2009 -0.016209    0.021123 -0.767365  0.442865 0.444384        -0.057609          0.025191      -0.058034        0.025616
+  ev_2010 -0.028388    0.021642 -1.311694  0.189623 0.192148        -0.070807          0.014030      -0.071242        0.014466
+  ev_2011 -0.008302    0.022726 -0.365332  0.714864 0.715512        -0.052844          0.036239      -0.053301        0.036697
+  ev_2012 -0.031775    0.020282 -1.566618  0.117204 0.119860        -0.071528          0.007978      -0.071936        0.008386
+  ev_2013 -0.027122    0.021104 -1.285182  0.198729 0.201224        -0.068485          0.014241      -0.068910        0.014665
+  ev_2015  0.068027    0.021584  3.151670  0.001623 0.002054         0.025722          0.110332       0.025288        0.110767
+  ev_2016  0.043890    0.021037  2.086336  0.036948 0.039084         0.002659          0.085122       0.002235        0.085546
+  ev_2017  0.020965    0.022457  0.933581  0.350520 0.352410        -0.023049          0.064980      -0.023501        0.065432
+  ev_2018  0.005156    0.021894  0.235489  0.813829 0.814234        -0.037756          0.048067      -0.038197        0.048508
+  ev_2019  0.055231    0.020480  2.696848  0.007000 0.008016         0.015091          0.095371       0.014679        0.095784
+  ev_2020  0.044303    0.022269  1.989422  0.046655 0.048948         0.000656          0.087949       0.000208        0.088397
+  ev_2021  0.035806    0.018314  1.955173  0.050563 0.052907        -0.000088          0.071701      -0.000456        0.072069
+
+M2 coefficients are differences relative to the omitted reference year 2014; they are not level differences between groups.
+
+## Pre-trend model
+[rows] 1638 -> 817 | pre-trend sample | rows with time <= 2014; reason: pre-period differential-trend model
+### pre-trend
+Internal formula: Y ~ treated:year_c + C(unit) + C(time)
+Translated formula: score ~ 1 + treated:year_c + C(school_id) + C(period)
+Outcome unit: simulated score points (linear index; not a proportion)
+Sample: rows with time <= 2014
+N = 817; G = 120; K = 127; design rank = 127 of 127
+cov_kwds (runtime): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
+Correction factor: 1.0920378125 = sqrt(G/(G-1)*(N-1)/(N-K)); max relative difference 2.22e-16; PASS
+conf_int() matches b +/- 1.959964*SE: max |difference| 0.00e+00; PASS
+          term     coef  se_cluster   t_stat  p_normal   p_tGm1  ci95_normal_low  ci95_normal_high  ci95_tGm1_low  ci95_tGm1_high
+     Intercept 0.145436    0.015773 9.220547  0.000000 0.000000         0.114522          0.176351       0.114204        0.176669
+treated:year_c 0.001715    0.003385 0.506695  0.612369 0.613307        -0.004919          0.008349      -0.004987        0.008417
+
+### M3
+Internal formula: Y ~ treated_post + C(unit) + C(time) + ctrl_1
+Translated formula: score ~ 1 + treated_post + C(school_id) + C(period) + x1
+Outcome unit: simulated score points (linear index; not a proportion)
+Sample: all analysis rows
+N = 1638; G = 120; K = 135; design rank = 135 of 135
+cov_kwds (runtime): {'use_t': False, 'adjust_df': True, 'use_correction': True, 'description': 'Standard Errors are robust to cluster correlation (CRV1)'}
+Correction factor: 1.0480017111 = sqrt(G/(G-1)*(N-1)/(N-K)); max relative difference 2.22e-16; PASS
+conf_int() matches b +/- 1.959964*SE: max |difference| 0.00e+00; PASS
+        term     coef  se_cluster    t_stat  p_normal   p_tGm1  ci95_normal_low  ci95_normal_high  ci95_tGm1_low  ci95_tGm1_high
+   Intercept 0.153638    0.008269 18.579784  0.000000 0.000000         0.137430          0.169845       0.137264        0.170011
+treated_post 0.058211    0.007850  7.415064  0.000000 0.000000         0.042824          0.073597       0.042666        0.073755
+      ctrl_1 0.001074    0.002222  0.483605  0.628666 0.629555        -0.003280          0.005429      -0.003325        0.005473
+
+Bad-control caveat (plan.md): the control may itself respond to the reform, so M3 does not identify a causal mechanism or a direct effect. Predeterminedness of the control is not checkable here.
+
+### Joint pre-treatment Wald test (M2 pre coefficients = 0)
+Restrictions: ev_2008 = 0, ev_2009 = 0, ev_2010 = 0, ev_2011 = 0, ev_2012 = 0, ev_2013 = 0
+q = 6; W = 4.2031384185; chi2(q) p = 0.6492076555
+F = W/q = 0.7005230698
+  p under F(q, G-1) = F(6, 119): 0.6497054009 (primary, matches t(G-1) CIs)
+  p under F(q, N-K) = F(6, 1492): 0.6492463714
+  statsmodels wald_test(use_f=True): F = 0.7005230698, p = 0.6497054009, df_denom = 119 -> matches F(q, G-1)
+
+### Drift warning (mechanical plan.md §6 criterion)
+Order: decreasing |year - reference_year| (approaching the reference year). Flag requires >= 2 coefficients, all strictly the same sign, and |beta| strictly increasing along this order; zeros break it.
+  ev_2008: beta = -0.022449
+  ev_2009: beta = -0.016209
+  ev_2010: beta = -0.028388
+  ev_2011: beta = -0.008302
+  ev_2012: beta = -0.031775
+  ev_2013: beta = -0.027122
+  same sign: True; |beta| strictly increasing: False; criterion triggered: False
+  This is a warning, not proof. Associations, not causal claims.
+
+## Figure
+Figure saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_parallel/m2_event_study.png (beta_k +/- 95% CI, t(G-1))
+
+## Mechanical plan.md §6 checklist (labels only; no interpretation)
+- M1 treated_post = +0.058075; sign: positive
+  CI excludes zero: normal convention met; t(G-1) convention met
+- Joint pre test: chi2 p = 0.649208 (not met at 5%); F(q,G-1) p = 0.649705 (not met at 5%); F(q,N-K) p = 0.649246 (not met at 5%)
+- Pre-trend rho = +0.001715; p normal = 0.612369 (not met at 5%); p t(G-1) = 0.613307 (not met at 5%)
+- Drift flag: not met
+- M3 treated_post CI includes zero while M1 CI excludes zero: normal convention not met; t(G-1) convention not met
+These are mechanical labels from the pre-specified checklist, not conclusions.
+
+## Appendix: all fixed-effect terms (coefficients.csv has every term)
+Note: with clustering at the same level as the unit fixed effects, the cluster score for a unit dummy can be numerically zero; its clustered SE is then a numerical artifact, not an estimate, and no t-statistic is shown here. The key coefficients above are unaffected. This appendix is for completeness only.
+    model            term      coef  se_cluster
+       M1    C(unit)[T.2] -0.081788    0.003908
+       M1    C(unit)[T.3] -0.101212    0.003817
+       M1    C(unit)[T.4] -0.046415    0.000000
+       M1    C(unit)[T.5] -0.025873    0.003908
+       M1    C(unit)[T.6] -0.003819    0.000000
+       M1    C(unit)[T.7]  0.005732    0.003908
+       M1    C(unit)[T.8] -0.006375    0.000000
+       M1    C(unit)[T.9] -0.081550    0.004048
+       M1   C(unit)[T.10] -0.056158    0.000569
+       M1   C(unit)[T.11] -0.140891    0.003908
+       M1   C(unit)[T.12] -0.065304    0.000000
+       M1   C(unit)[T.13]  0.016181    0.003908
+       M1   C(unit)[T.14] -0.018068    0.003908
+       M1   C(unit)[T.15] -0.105853    0.000000
+       M1   C(unit)[T.16] -0.085447    0.003908
+       M1   C(unit)[T.17] -0.040949    0.003908
+       M1   C(unit)[T.18] -0.049961    0.000580
+       M1   C(unit)[T.19] -0.101948    0.003908
+       M1   C(unit)[T.20] -0.088462    0.000000
+       M1   C(unit)[T.21] -0.048262    0.003908
+       M1   C(unit)[T.22] -0.126896    0.003908
+       M1   C(unit)[T.23] -0.148210    0.003908
+       M1   C(unit)[T.24] -0.073049    0.003817
+       M1   C(unit)[T.25] -0.048940    0.003837
+       M1   C(unit)[T.26] -0.127157    0.003908
+       M1   C(unit)[T.27]  0.015394    0.003908
+       M1   C(unit)[T.28] -0.072703    0.003908
+       M1   C(unit)[T.29] -0.010002    0.004038
+       M1   C(unit)[T.30]  0.000481    0.004048
+       M1   C(unit)[T.31] -0.036441    0.003908
+       M1   C(unit)[T.32] -0.048983    0.003908
+       M1   C(unit)[T.33] -0.059273    0.003908
+       M1   C(unit)[T.34] -0.062691    0.003908
+       M1   C(unit)[T.35] -0.074211    0.000638
+       M1   C(unit)[T.36] -0.084087    0.003837
+       M1   C(unit)[T.37] -0.051633    0.000000
+       M1   C(unit)[T.38] -0.098167    0.003729
+       M1   C(unit)[T.39] -0.001817    0.004138
+       M1   C(unit)[T.40] -0.024025    0.003908
+       M1   C(unit)[T.41] -0.025862    0.000000
+       M1   C(unit)[T.42] -0.095864    0.000611
+       M1   C(unit)[T.43] -0.062938    0.003908
+       M1   C(unit)[T.44] -0.028372    0.000000
+       M1   C(unit)[T.45] -0.093139    0.004109
+       M1   C(unit)[T.46] -0.089688    0.003908
+       M1   C(unit)[T.47] -0.017091    0.004038
+       M1   C(unit)[T.48] -0.147475    0.000000
+       M1   C(unit)[T.49] -0.063177    0.003908
+       M1   C(unit)[T.50] -0.089358    0.003908
+       M1   C(unit)[T.51] -0.034304    0.003908
+       M1   C(unit)[T.52] -0.082198    0.003908
+       M1   C(unit)[T.53] -0.132831    0.000000
+       M1   C(unit)[T.54] -0.086813    0.000000
+       M1   C(unit)[T.55] -0.107491    0.003908
+       M1   C(unit)[T.56]  0.009147    0.000580
+       M1   C(unit)[T.57] -0.073994    0.000000
+       M1   C(unit)[T.58]  0.013981    0.000000
+       M1   C(unit)[T.59] -0.130805    0.004087
+       M1   C(unit)[T.60] -0.114251    0.003908
+       M1   C(unit)[T.61] -0.017874    0.000000
+       M1   C(unit)[T.62] -0.047875    0.000608
+       M1   C(unit)[T.63] -0.000964    0.003837
+       M1   C(unit)[T.64]  0.002446    0.004109
+       M1   C(unit)[T.65] -0.089131    0.000533
+       M1   C(unit)[T.66] -0.013867    0.003908
+       M1   C(unit)[T.67] -0.004492    0.003908
+       M1   C(unit)[T.68] -0.112335    0.000000
+       M1   C(unit)[T.69] -0.056208    0.004038
+       M1   C(unit)[T.70] -0.073435    0.000000
+       M1   C(unit)[T.71] -0.051812    0.000000
+       M1   C(unit)[T.72] -0.034283    0.000569
+       M1   C(unit)[T.73] -0.067846    0.003697
+       M1   C(unit)[T.74] -0.116331    0.000000
+       M1   C(unit)[T.75] -0.116320    0.004048
+       M1   C(unit)[T.76] -0.068188    0.000000
+       M1   C(unit)[T.77] -0.009469    0.000000
+       M1   C(unit)[T.78] -0.105564    0.000533
+       M1   C(unit)[T.79] -0.122937    0.000000
+       M1   C(unit)[T.80] -0.035309    0.003908
+       M1   C(unit)[T.81] -0.075110    0.000589
+       M1   C(unit)[T.82] -0.026186    0.000000
+       M1   C(unit)[T.83] -0.015018    0.000636
+       M1   C(unit)[T.84] -0.068154    0.003908
+       M1   C(unit)[T.85] -0.104906    0.003908
+       M1   C(unit)[T.86] -0.034790    0.003908
+       M1   C(unit)[T.87]  0.001228    0.003908
+       M1   C(unit)[T.88] -0.002428    0.004063
+       M1   C(unit)[T.89] -0.119858    0.004063
+       M1   C(unit)[T.90] -0.003132    0.003908
+       M1   C(unit)[T.91] -0.004425    0.004063
+       M1   C(unit)[T.92] -0.197672    0.000000
+       M1   C(unit)[T.93] -0.159270    0.000000
+       M1   C(unit)[T.94] -0.115953    0.003908
+       M1   C(unit)[T.95] -0.071657    0.003908
+       M1   C(unit)[T.96] -0.008678    0.000590
+       M1   C(unit)[T.97]  0.040479    0.003817
+       M1   C(unit)[T.98] -0.037777    0.000000
+       M1   C(unit)[T.99] -0.122931    0.003908
+       M1  C(unit)[T.100] -0.097514    0.003908
+       M1  C(unit)[T.101] -0.142196    0.003942
+       M1  C(unit)[T.102] -0.046873    0.003908
+       M1  C(unit)[T.103] -0.032774    0.003908
+       M1  C(unit)[T.104] -0.156183    0.003908
+       M1  C(unit)[T.105] -0.044286    0.000000
+       M1  C(unit)[T.106]  0.014626    0.003908
+       M1  C(unit)[T.107] -0.027667    0.003908
+       M1  C(unit)[T.108] -0.046814    0.000000
+       M1  C(unit)[T.109] -0.122354    0.000000
+       M1  C(unit)[T.110] -0.044877    0.004038
+       M1  C(unit)[T.111] -0.091100    0.000000
+       M1  C(unit)[T.112] -0.160217    0.003908
+       M1  C(unit)[T.113] -0.058805    0.003843
+       M1  C(unit)[T.114]  0.011114    0.000000
+       M1  C(unit)[T.115]  0.099433    0.003908
+       M1  C(unit)[T.116] -0.048918    0.000889
+       M1  C(unit)[T.117]  0.000769    0.000000
+       M1  C(unit)[T.118] -0.046514    0.001178
+       M1  C(unit)[T.119] -0.036215    0.003908
+       M1  C(unit)[T.120] -0.078892    0.000000
+       M1 C(time)[T.2009]  0.008658    0.010507
+       M1 C(time)[T.2010] -0.025112    0.010753
+       M1 C(time)[T.2011] -0.020345    0.011558
+       M1 C(time)[T.2012]  0.036997    0.010831
+       M1 C(time)[T.2013]  0.038829    0.011200
+       M1 C(time)[T.2014]  0.031217    0.011193
+       M1 C(time)[T.2015]  0.027886    0.011441
+       M1 C(time)[T.2016]  0.022352    0.011732
+       M1 C(time)[T.2017]  0.027795    0.013246
+       M1 C(time)[T.2018] -0.011971    0.012913
+       M1 C(time)[T.2019]  0.022338    0.012362
+       M1 C(time)[T.2020] -0.024137    0.011812
+       M1 C(time)[T.2021]  0.003048    0.010569
+       M2    C(unit)[T.2] -0.100888    0.014018
+       M2    C(unit)[T.3] -0.120470    0.013995
+       M2    C(unit)[T.4] -0.046415    0.000000
+       M2    C(unit)[T.5] -0.044973    0.014018
+       M2    C(unit)[T.6] -0.003819    0.000000
+       M2    C(unit)[T.7] -0.013368    0.014018
+       M2    C(unit)[T.8] -0.006375    0.000000
+       M2    C(unit)[T.9] -0.100744    0.014012
+       M2   C(unit)[T.10] -0.056749    0.000824
+       M2   C(unit)[T.11] -0.159991    0.014018
+       M2   C(unit)[T.12] -0.065304    0.000000
+       M2   C(unit)[T.13] -0.002919    0.014018
+       M2   C(unit)[T.14] -0.037168    0.014018
+       M2   C(unit)[T.15] -0.105853    0.000000
+       M2   C(unit)[T.16] -0.104547    0.014018
+       M2   C(unit)[T.17] -0.060048    0.014018
+       M2   C(unit)[T.18] -0.050113    0.000784
+       M2   C(unit)[T.19] -0.121048    0.014018
+       M2   C(unit)[T.20] -0.088462    0.000000
+       M2   C(unit)[T.21] -0.067362    0.014018
+       M2   C(unit)[T.22] -0.145996    0.014018
+       M2   C(unit)[T.23] -0.167310    0.014018
+       M2   C(unit)[T.24] -0.092307    0.013995
+       M2   C(unit)[T.25] -0.068210    0.013993
+       M2   C(unit)[T.26] -0.146257    0.014018
+       M2   C(unit)[T.27] -0.003705    0.014018
+       M2   C(unit)[T.28] -0.091803    0.014018
+       M2   C(unit)[T.29] -0.029447    0.014042
+       M2   C(unit)[T.30] -0.018713    0.014012
+       M2   C(unit)[T.31] -0.055540    0.014018
+       M2   C(unit)[T.32] -0.068083    0.014018
+       M2   C(unit)[T.33] -0.078372    0.014018
+       M2   C(unit)[T.34] -0.081790    0.014018
+       M2   C(unit)[T.35] -0.073972    0.001143
+       M2   C(unit)[T.36] -0.103357    0.013993
+       M2   C(unit)[T.37] -0.051633    0.000000
+       M2   C(unit)[T.38] -0.116296    0.013971
+       M2   C(unit)[T.39] -0.021498    0.014447
+       M2   C(unit)[T.40] -0.043124    0.014018
+       M2   C(unit)[T.41] -0.025862    0.000000
+       M2   C(unit)[T.42] -0.094491    0.000960
+       M2   C(unit)[T.43] -0.082038    0.014018
+       M2   C(unit)[T.44] -0.028372    0.000000
+       M2   C(unit)[T.45] -0.111994    0.013961
+       M2   C(unit)[T.46] -0.108788    0.014018
+       M2   C(unit)[T.47] -0.036536    0.014042
+       M2   C(unit)[T.48] -0.147475    0.000000
+       M2   C(unit)[T.49] -0.082276    0.014018
+       M2   C(unit)[T.50] -0.108458    0.014018
+       M2   C(unit)[T.51] -0.053404    0.014018
+       M2   C(unit)[T.52] -0.101298    0.014018
+       M2   C(unit)[T.53] -0.132831    0.000000
+       M2   C(unit)[T.54] -0.086813    0.000000
+       M2   C(unit)[T.55] -0.126590    0.014018
+       M2   C(unit)[T.56]  0.008994    0.000784
+       M2   C(unit)[T.57] -0.073994    0.000000
+       M2   C(unit)[T.58]  0.013981    0.000000
+       M2   C(unit)[T.59] -0.149807    0.014039
+       M2   C(unit)[T.60] -0.133351    0.014018
+       M2   C(unit)[T.61] -0.017874    0.000000
+       M2   C(unit)[T.62] -0.047123    0.000966
+       M2   C(unit)[T.63] -0.020235    0.013993
+       M2   C(unit)[T.64] -0.016409    0.013961
+       M2   C(unit)[T.65] -0.088243    0.000843
+       M2   C(unit)[T.66] -0.032967    0.014018
+       M2   C(unit)[T.67] -0.023592    0.014018
+       M2   C(unit)[T.68] -0.112335    0.000000
+       M2   C(unit)[T.69] -0.074923    0.013977
+       M2   C(unit)[T.70] -0.073435    0.000000
+       M2   C(unit)[T.71] -0.051812    0.000000
+       M2   C(unit)[T.72] -0.034063    0.000826
+       M2   C(unit)[T.73] -0.086391    0.013999
+       M2   C(unit)[T.74] -0.116331    0.000000
+       M2   C(unit)[T.75] -0.135514    0.014012
+       M2   C(unit)[T.76] -0.068188    0.000000
+       M2   C(unit)[T.77] -0.009469    0.000000
+       M2   C(unit)[T.78] -0.104675    0.000843
+       M2   C(unit)[T.79] -0.122937    0.000000
+       M2   C(unit)[T.80] -0.054409    0.014018
+       M2   C(unit)[T.81] -0.075542    0.000902
+       M2   C(unit)[T.82] -0.026186    0.000000
+       M2   C(unit)[T.83] -0.015178    0.000954
+       M2   C(unit)[T.84] -0.087254    0.014018
+       M2   C(unit)[T.85] -0.124005    0.014018
+       M2   C(unit)[T.86] -0.053890    0.014018
+       M2   C(unit)[T.87] -0.017872    0.014018
+       M2   C(unit)[T.88] -0.021245    0.014025
+       M2   C(unit)[T.89] -0.138675    0.014025
+       M2   C(unit)[T.90] -0.022231    0.014018
+       M2   C(unit)[T.91] -0.023242    0.014025
+       M2   C(unit)[T.92] -0.197672    0.000000
+       M2   C(unit)[T.93] -0.159270    0.000000
+       M2   C(unit)[T.94] -0.135052    0.014018
+       M2   C(unit)[T.95] -0.090757    0.014018
+       M2   C(unit)[T.96] -0.008550    0.000919
+       M2   C(unit)[T.97]  0.021221    0.013995
+       M2   C(unit)[T.98] -0.037777    0.000000
+       M2   C(unit)[T.99] -0.142031    0.014018
+       M2  C(unit)[T.100] -0.116614    0.014018
+       M2  C(unit)[T.101] -0.161204    0.014068
+       M2  C(unit)[T.102] -0.065973    0.014018
+       M2  C(unit)[T.103] -0.051873    0.014018
+       M2  C(unit)[T.104] -0.175283    0.014018
+       M2  C(unit)[T.105] -0.044286    0.000000
+       M2  C(unit)[T.106] -0.004474    0.014018
+       M2  C(unit)[T.107] -0.046766    0.014018
+       M2  C(unit)[T.108] -0.046814    0.000000
+       M2  C(unit)[T.109] -0.122354    0.000000
+       M2  C(unit)[T.110] -0.064322    0.014042
+       M2  C(unit)[T.111] -0.091100    0.000000
+       M2  C(unit)[T.112] -0.179317    0.014018
+       M2  C(unit)[T.113] -0.076849    0.014005
+       M2  C(unit)[T.114]  0.011114    0.000000
+       M2  C(unit)[T.115]  0.080334    0.014018
+       M2  C(unit)[T.116] -0.047834    0.001356
+       M2  C(unit)[T.117]  0.000769    0.000000
+       M2  C(unit)[T.118] -0.045591    0.001779
+       M2  C(unit)[T.119] -0.055315    0.014018
+       M2  C(unit)[T.120] -0.078892    0.000000
+       M2 C(time)[T.2009]  0.006161    0.014241
+       M2 C(time)[T.2010] -0.022710    0.013483
+       M2 C(time)[T.2011] -0.026108    0.015163
+       M2 C(time)[T.2012]  0.040720    0.014103
+       M2 C(time)[T.2013]  0.040742    0.015469
+       M2 C(time)[T.2014]  0.022394    0.013670
+       M2 C(time)[T.2015]  0.015417    0.014090
+       M2 C(time)[T.2016]  0.019024    0.014764
+       M2 C(time)[T.2017]  0.033742    0.017266
+       M2 C(time)[T.2018]  0.000480    0.016066
+       M2 C(time)[T.2019]  0.014601    0.014835
+       M2 C(time)[T.2020] -0.027622    0.013901
+       M2 C(time)[T.2021]  0.002968    0.013410
+pre-trend    C(unit)[T.2] -0.110282    0.010154
+pre-trend    C(unit)[T.3] -0.104760    0.010154
+pre-trend    C(unit)[T.4] -0.013194    0.000000
+pre-trend    C(unit)[T.5]  0.010921    0.010154
+pre-trend    C(unit)[T.6] -0.001271    0.000000
+pre-trend    C(unit)[T.7] -0.027546    0.010154
+pre-trend    C(unit)[T.8]  0.007552    0.000000
+pre-trend    C(unit)[T.9] -0.019758    0.009850
+pre-trend   C(unit)[T.10] -0.046669    0.001259
+pre-trend   C(unit)[T.11] -0.116553    0.010154
+pre-trend   C(unit)[T.12] -0.088540    0.000000
+pre-trend   C(unit)[T.13]  0.015756    0.010154
+pre-trend   C(unit)[T.14]  0.015484    0.010154
+pre-trend   C(unit)[T.15] -0.104579    0.000000
+pre-trend   C(unit)[T.16] -0.051222    0.010154
+pre-trend   C(unit)[T.17] -0.012848    0.010154
+pre-trend   C(unit)[T.18] -0.015583    0.000000
+pre-trend   C(unit)[T.19] -0.110416    0.010154
+pre-trend   C(unit)[T.20] -0.076711    0.000000
+pre-trend   C(unit)[T.21] -0.052006    0.010154
+pre-trend   C(unit)[T.22] -0.107486    0.010154
+pre-trend   C(unit)[T.23] -0.080243    0.010154
+pre-trend   C(unit)[T.24] -0.070282    0.010154
+pre-trend   C(unit)[T.25] -0.046180    0.010154
+pre-trend   C(unit)[T.26] -0.139946    0.010154
+pre-trend   C(unit)[T.27]  0.013791    0.010154
+pre-trend   C(unit)[T.28] -0.076919    0.010154
+pre-trend   C(unit)[T.29] -0.001847    0.010313
+pre-trend   C(unit)[T.30]  0.044793    0.009850
+pre-trend   C(unit)[T.31] -0.018290    0.010154
+pre-trend   C(unit)[T.32] -0.060545    0.010154
+pre-trend   C(unit)[T.33] -0.033387    0.010154
+pre-trend   C(unit)[T.34] -0.056122    0.010154
+pre-trend   C(unit)[T.35] -0.033295    0.000000
+pre-trend   C(unit)[T.36] -0.076517    0.010154
+pre-trend   C(unit)[T.37] -0.050692    0.000000
+pre-trend   C(unit)[T.38] -0.097075    0.010154
+pre-trend   C(unit)[T.39] -0.033579    0.010692
+pre-trend   C(unit)[T.40] -0.023071    0.010154
+pre-trend   C(unit)[T.41]  0.007927    0.000000
+pre-trend   C(unit)[T.42] -0.064770    0.000000
+pre-trend   C(unit)[T.43] -0.046941    0.010154
+pre-trend   C(unit)[T.44] -0.022863    0.000000
+pre-trend   C(unit)[T.45] -0.087971    0.010726
+pre-trend   C(unit)[T.46] -0.088934    0.010154
+pre-trend   C(unit)[T.47]  0.017314    0.010313
+pre-trend   C(unit)[T.48] -0.154267    0.000000
+pre-trend   C(unit)[T.49] -0.035339    0.010154
+pre-trend   C(unit)[T.50] -0.076738    0.010154
+pre-trend   C(unit)[T.51] -0.053632    0.010154
+pre-trend   C(unit)[T.52] -0.098042    0.010154
+pre-trend   C(unit)[T.53] -0.124708    0.000000
+pre-trend   C(unit)[T.54] -0.088310    0.000000
+pre-trend   C(unit)[T.55] -0.114670    0.010154
+pre-trend   C(unit)[T.56]  0.006106    0.000000
+pre-trend   C(unit)[T.57] -0.079924    0.000000
+pre-trend   C(unit)[T.58] -0.005981    0.000000
+pre-trend   C(unit)[T.59] -0.131543    0.009634
+pre-trend   C(unit)[T.60] -0.084360    0.010154
+pre-trend   C(unit)[T.61]  0.010380    0.000000
+pre-trend   C(unit)[T.62] -0.015713    0.000000
+pre-trend   C(unit)[T.63] -0.001802    0.010154
+pre-trend   C(unit)[T.64] -0.002650    0.010726
+pre-trend   C(unit)[T.65] -0.064000    0.001682
+pre-trend   C(unit)[T.66] -0.035601    0.010154
+pre-trend   C(unit)[T.67] -0.003222    0.010154
+pre-trend   C(unit)[T.68] -0.073437    0.000000
+pre-trend   C(unit)[T.69] -0.060062    0.010431
+pre-trend   C(unit)[T.70] -0.071330    0.000000
+pre-trend   C(unit)[T.71]  0.001259    0.000000
+pre-trend   C(unit)[T.72] -0.032185    0.000000
+pre-trend   C(unit)[T.73] -0.066687    0.010154
+pre-trend   C(unit)[T.74] -0.120696    0.000000
+pre-trend   C(unit)[T.75] -0.110321    0.009850
+pre-trend   C(unit)[T.76] -0.040862    0.000000
+pre-trend   C(unit)[T.77]  0.015775    0.000000
+pre-trend   C(unit)[T.78] -0.061781    0.001682
+pre-trend   C(unit)[T.79] -0.126044    0.000000
+pre-trend   C(unit)[T.80]  0.013523    0.010154
+pre-trend   C(unit)[T.81] -0.080163    0.001278
+pre-trend   C(unit)[T.82]  0.007561    0.000000
+pre-trend   C(unit)[T.83]  0.038523    0.001676
+pre-trend   C(unit)[T.84] -0.059689    0.010154
+pre-trend   C(unit)[T.85] -0.064252    0.010154
+pre-trend   C(unit)[T.86] -0.031186    0.010154
+pre-trend   C(unit)[T.87]  0.029460    0.010154
+pre-trend   C(unit)[T.88] -0.003214    0.009951
+pre-trend   C(unit)[T.89] -0.108324    0.009951
+pre-trend   C(unit)[T.90]  0.011553    0.010154
+pre-trend   C(unit)[T.91]  0.016572    0.009951
+pre-trend   C(unit)[T.92] -0.169968    0.000000
+pre-trend   C(unit)[T.93] -0.140622    0.000000
+pre-trend   C(unit)[T.94] -0.107294    0.010154
+pre-trend   C(unit)[T.95] -0.045552    0.010154
+pre-trend   C(unit)[T.96]  0.007750    0.001421
+pre-trend   C(unit)[T.97]  0.051869    0.010154
+pre-trend   C(unit)[T.98] -0.005232    0.000000
+pre-trend   C(unit)[T.99] -0.095935    0.010154
+pre-trend  C(unit)[T.100] -0.094887    0.010154
+pre-trend  C(unit)[T.101] -0.139758    0.010154
+pre-trend  C(unit)[T.102] -0.053182    0.010154
+pre-trend  C(unit)[T.103] -0.013647    0.010154
+pre-trend  C(unit)[T.104] -0.133536    0.010154
+pre-trend  C(unit)[T.105] -0.046314    0.000000
+pre-trend  C(unit)[T.106]  0.060758    0.010154
+pre-trend  C(unit)[T.107]  0.006499    0.010154
+pre-trend  C(unit)[T.108] -0.044802    0.000000
+pre-trend  C(unit)[T.109] -0.102805    0.000000
+pre-trend  C(unit)[T.110] -0.027712    0.010313
+pre-trend  C(unit)[T.111] -0.085061    0.000000
+pre-trend  C(unit)[T.112] -0.155112    0.010154
+pre-trend  C(unit)[T.113] -0.044494    0.010154
+pre-trend  C(unit)[T.114] -0.008272    0.000000
+pre-trend  C(unit)[T.115]  0.123605    0.010154
+pre-trend  C(unit)[T.116]  0.003102    0.001370
+pre-trend  C(unit)[T.117]  0.045764    0.000000
+pre-trend  C(unit)[T.118] -0.032718    0.002607
+pre-trend  C(unit)[T.119] -0.068943    0.010154
+pre-trend  C(unit)[T.120] -0.058869    0.000000
+pre-trend C(time)[T.2009]  0.008516    0.010922
+pre-trend C(time)[T.2010] -0.026853    0.011423
+pre-trend C(time)[T.2011] -0.022339    0.012763
+pre-trend C(time)[T.2012]  0.033904    0.012304
+pre-trend C(time)[T.2013]  0.035349    0.013463
+pre-trend C(time)[T.2014]  0.026920    0.013205
+       M3    C(unit)[T.2] -0.082212    0.003956
+       M3    C(unit)[T.3] -0.101987    0.004034
+       M3    C(unit)[T.4] -0.046353    0.000129
+       M3    C(unit)[T.5] -0.026167    0.003922
+       M3    C(unit)[T.6] -0.004111    0.000604
+       M3    C(unit)[T.7]  0.005858    0.003939
+       M3    C(unit)[T.8] -0.006188    0.000387
+       M3    C(unit)[T.9] -0.081756    0.004048
+       M3   C(unit)[T.10] -0.056396    0.000794
+       M3   C(unit)[T.11] -0.141615    0.004101
+       M3   C(unit)[T.12] -0.065672    0.000762
+       M3   C(unit)[T.13]  0.016026    0.003907
+       M3   C(unit)[T.14] -0.018672    0.004032
+       M3   C(unit)[T.15] -0.106281    0.000886
+       M3   C(unit)[T.16] -0.085863    0.003953
+       M3   C(unit)[T.17] -0.041206    0.003916
+       M3   C(unit)[T.18] -0.049793    0.000689
+       M3   C(unit)[T.19] -0.102200    0.003915
+       M3   C(unit)[T.20] -0.088702    0.000496
+       M3   C(unit)[T.21] -0.048138    0.003938
+       M3   C(unit)[T.22] -0.126898    0.003913
+       M3   C(unit)[T.23] -0.147732    0.004097
+       M3   C(unit)[T.24] -0.073054    0.003823
+       M3   C(unit)[T.25] -0.049065    0.003833
+       M3   C(unit)[T.26] -0.127281    0.003906
+       M3   C(unit)[T.27]  0.015061    0.003931
+       M3   C(unit)[T.28] -0.072600    0.003933
+       M3   C(unit)[T.29] -0.009684    0.004152
+       M3   C(unit)[T.30]  0.000243    0.004051
+       M3   C(unit)[T.31] -0.036498    0.003908
+       M3   C(unit)[T.32] -0.049376    0.003946
+       M3   C(unit)[T.33] -0.059123    0.003946
+       M3   C(unit)[T.34] -0.062933    0.003914
+       M3   C(unit)[T.35] -0.073855    0.000999
+       M3   C(unit)[T.36] -0.084170    0.003834
+       M3   C(unit)[T.37] -0.052114    0.000994
+       M3   C(unit)[T.38] -0.098876    0.003936
+       M3   C(unit)[T.39] -0.001856    0.004137
+       M3   C(unit)[T.40] -0.024069    0.003909
+       M3   C(unit)[T.41] -0.026435    0.001185
+       M3   C(unit)[T.42] -0.096081    0.000812
+       M3   C(unit)[T.43] -0.063213    0.003919
+       M3   C(unit)[T.44] -0.028655    0.000586
+       M3   C(unit)[T.45] -0.093377    0.004115
+       M3   C(unit)[T.46] -0.089704    0.003912
+       M3   C(unit)[T.47] -0.017455    0.004047
+       M3   C(unit)[T.48] -0.148087    0.001266
+       M3   C(unit)[T.49] -0.063557    0.003943
+       M3   C(unit)[T.50] -0.089630    0.003918
+       M3   C(unit)[T.51] -0.034359    0.003908
+       M3   C(unit)[T.52] -0.082685    0.003979
+       M3   C(unit)[T.53] -0.132578    0.000523
+       M3   C(unit)[T.54] -0.086624    0.000391
+       M3   C(unit)[T.55] -0.107591    0.003906
+       M3   C(unit)[T.56]  0.009259    0.000634
+       M3   C(unit)[T.57] -0.074163    0.000350
+       M3   C(unit)[T.58]  0.013908    0.000152
+       M3   C(unit)[T.59] -0.130819    0.004089
+       M3   C(unit)[T.60] -0.114195    0.003923
+       M3   C(unit)[T.61] -0.018669    0.001644
+       M3   C(unit)[T.62] -0.048136    0.000754
+       M3   C(unit)[T.63] -0.001142    0.003834
+       M3   C(unit)[T.64]  0.001584    0.004391
+       M3   C(unit)[T.65] -0.089570    0.001010
+       M3   C(unit)[T.66] -0.014053    0.003908
+       M3   C(unit)[T.67] -0.005205    0.004094
+       M3   C(unit)[T.68] -0.112779    0.000916
+       M3   C(unit)[T.69] -0.056458    0.004051
+       M3   C(unit)[T.70] -0.073358    0.000160
+       M3   C(unit)[T.71] -0.051897    0.000176
+       M3   C(unit)[T.72] -0.034909    0.001363
+       M3   C(unit)[T.73] -0.067807    0.003709
+       M3   C(unit)[T.74] -0.116108    0.000460
+       M3   C(unit)[T.75] -0.117022    0.004211
+       M3   C(unit)[T.76] -0.068037    0.000313
+       M3   C(unit)[T.77] -0.009623    0.000320
+       M3   C(unit)[T.78] -0.105915    0.000860
+       M3   C(unit)[T.79] -0.123469    0.001099
+       M3   C(unit)[T.80] -0.035461    0.003906
+       M3   C(unit)[T.81] -0.075201    0.000621
+       M3   C(unit)[T.82] -0.026179    0.000015
+       M3   C(unit)[T.83] -0.015008    0.000634
+       M3   C(unit)[T.84] -0.068663    0.003988
+       M3   C(unit)[T.85] -0.105360    0.003966
+       M3   C(unit)[T.86] -0.034719    0.003926
+       M3   C(unit)[T.87]  0.001275    0.003921
+       M3   C(unit)[T.88] -0.002553    0.004061
+       M3   C(unit)[T.89] -0.119711    0.004100
+       M3   C(unit)[T.90] -0.003146    0.003912
+       M3   C(unit)[T.91] -0.004585    0.004061
+       M3   C(unit)[T.92] -0.197651    0.000043
+       M3   C(unit)[T.93] -0.159629    0.000743
+       M3   C(unit)[T.94] -0.116322    0.003940
+       M3   C(unit)[T.95] -0.071719    0.003908
+       M3   C(unit)[T.96] -0.008859    0.000690
+       M3   C(unit)[T.97]  0.040366    0.003813
+       M3   C(unit)[T.98] -0.037933    0.000323
+       M3   C(unit)[T.99] -0.123023    0.003906
+       M3  C(unit)[T.100] -0.098095    0.004020
+       M3  C(unit)[T.101] -0.142927    0.004136
+       M3  C(unit)[T.102] -0.047063    0.003908
+       M3  C(unit)[T.103] -0.033003    0.003912
+       M3  C(unit)[T.104] -0.156168    0.003916
+       M3  C(unit)[T.105] -0.044190    0.000199
+       M3  C(unit)[T.106]  0.015060    0.004071
+       M3  C(unit)[T.107] -0.028207    0.004001
+       M3  C(unit)[T.108] -0.047086    0.000564
+       M3  C(unit)[T.109] -0.123366    0.002092
+       M3  C(unit)[T.110] -0.045269    0.004053
+       M3  C(unit)[T.111] -0.091870    0.001590
+       M3  C(unit)[T.112] -0.160790    0.004016
+       M3  C(unit)[T.113] -0.058126    0.004159
+       M3  C(unit)[T.114]  0.011324    0.000434
+       M3  C(unit)[T.115]  0.099319    0.003906
+       M3  C(unit)[T.116] -0.049021    0.000947
+       M3  C(unit)[T.117] -0.000037    0.001668
+       M3  C(unit)[T.118] -0.047142    0.001912
+       M3  C(unit)[T.119] -0.036214    0.003914
+       M3  C(unit)[T.120] -0.079171    0.000577
+       M3 C(time)[T.2009]  0.008956    0.010602
+       M3 C(time)[T.2010] -0.024773    0.010840
+       M3 C(time)[T.2011] -0.020148    0.011655
+       M3 C(time)[T.2012]  0.037282    0.010842
+       M3 C(time)[T.2013]  0.038946    0.011200
+       M3 C(time)[T.2014]  0.031514    0.011319
+       M3 C(time)[T.2015]  0.027929    0.011434
+       M3 C(time)[T.2016]  0.022456    0.011752
+       M3 C(time)[T.2017]  0.027848    0.013237
+       M3 C(time)[T.2018] -0.011945    0.012905
+       M3 C(time)[T.2019]  0.022327    0.012369
+       M3 C(time)[T.2020] -0.023916    0.011864
+       M3 C(time)[T.2021]  0.003146    0.010608
+
+## Outputs
+Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_parallel/coefficients.csv
+Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_parallel/tests.csv
+Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_parallel/config_used.json
+Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_parallel/m2_event_study.png
+Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_parallel/report.txt
+
+## Final row ledger
+1638 loaded, 0 dropped

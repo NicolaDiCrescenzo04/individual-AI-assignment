@@ -1,0 +1,36 @@
+{
+  "config": {
+    "data_path": "data/simulated/sim_null.csv",
+    "unit_col": "school_id",
+    "time_col": "period",
+    "outcome_col": "score",
+    "treated": {
+      "column": "group_flag",
+      "value": 1,
+      "expected_counts": {
+        "treated": 48,
+        "control": 72
+      }
+    },
+    "treatment_start": 2015,
+    "reference_year": 2014,
+    "cluster_col": "school_id",
+    "controls": [
+      "x1"
+    ],
+    "outcome_unit": "simulated score points (linear index; not a proportion)",
+    "notes": "SIMULATED PANEL. {\"c_trend_to_post\": 6.970549160932308, \"columns\": {\"control\": \"x1\", \"descriptive\": \"region_code\", \"membership\": \"group_flag\", \"outcome\": \"score\", \"time\": \"period\", \"unit\": \"school_id\"}, \"dgp\": \"score = mu + alpha_i + lambda_t + tau*group_flag*1[period>=2015] + pretrend_per_year*group_flag*(period-2014) + eps_it\", \"drop_count\": 42, \"drop_fraction\": 0.025, \"expected_m1_beta\": 0.0, \"expected_m1_beta_formula\": \"tau + pretrend_per_year * c_trend_to_post\", \"intercept_mu\": 0.1, \"n_control\": 72, \"n_rows_after\": 1638, \"n_rows_before\": 1680, \"n_treated\": 48, \"n_units\": 120, \"noise_sd\": 0.08, \"outcome_unit\": \"simulated score points (linear index; not a proportion)\", \"panel\": \"sim_null\", \"pretrend_per_year\": 0.0, \"reference_year\": 2014, \"seed\": [20261202, 3], \"treatment_start\": 2015, \"true_tau\": 0.0, \"unit_effect_sd\": 0.05, \"year_effect_sd\": 0.02, \"years\": \"2008-2021\"}"
+  },
+  "metadata": {
+    "config_path": "config/sim_null.json",
+    "data_path": "/Users/nicoladicrescenzo/Personale/individualAIassignment/data/simulated/sim_null.csv",
+    "data_sha256": "7520b8e46157c7dd20eca804ce21695f3f79525b6b76c53a4315643ceea643f4",
+    "seed": 20261116,
+    "run_timestamp": "2026-12-02T15:28:57",
+    "pandas": "3.1.1",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "matplotlib": "3.11.2"
+  }
+}

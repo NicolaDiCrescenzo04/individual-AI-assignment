@@ -7,8 +7,7 @@ name comes from the JSON config; this file contains no dataset column name.
 Usage:
     uv run python scripts/did_pipeline.py --config config/original.json
 
-The pipeline follows the approved design in
-/Users/nicoladicrescenzo/Personale/opencode-prompts/01_pipeline_plan_approved.md.
+The pipeline follows plan_template.md.
 It writes results/generic/<config-stem>/report.txt, coefficients.csv,
 tests.csv, m2_event_study.png and config_used.json.
 

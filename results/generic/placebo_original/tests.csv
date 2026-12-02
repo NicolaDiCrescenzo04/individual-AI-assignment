@@ -1,0 +1,44 @@
+config,check,model,value,detail
+placebo_original,treated_units,,52,
+placebo_original,control_units,,44,
+placebo_original,rank_full,M0,True,rank 4 of 4
+placebo_original,correction_verified,M0,True,factor 1.0068221308694196; rel diff 0.00e+00
+placebo_original,normal_ci_verified,M0,True,max |diff| 0.00e+00
+placebo_original,n_obs,M0,962,
+placebo_original,n_clusters,M0,96,
+placebo_original,rank_full,M1,True,rank 107 of 107
+placebo_original,correction_verified,M1,True,factor 1.0657429056319792; rel diff 2.22e-16
+placebo_original,normal_ci_verified,M1,True,max |diff| 0.00e+00
+placebo_original,n_obs,M1,962,
+placebo_original,n_clusters,M1,96,
+placebo_original,rank_full,M2,True,rank 116 of 116
+placebo_original,correction_verified,M2,True,factor 1.0713967538246556; rel diff 2.22e-16
+placebo_original,normal_ci_verified,M2,True,max |diff| 0.00e+00
+placebo_original,n_obs,M2,962,
+placebo_original,n_clusters,M2,96,
+placebo_original,rank_full,pre-trend,True,rank 100 of 100
+placebo_original,correction_verified,pre-trend,True,factor 1.1911597035295338; rel diff 2.22e-16
+placebo_original,normal_ci_verified,pre-trend,True,max |diff| 0.00e+00
+placebo_original,n_obs,pre-trend,345,
+placebo_original,n_clusters,pre-trend,96,
+placebo_original,rank_full,M3,True,rank 108 of 108
+placebo_original,correction_verified,M3,True,factor 1.0663666943336956; rel diff 4.44e-16
+placebo_original,normal_ci_verified,M3,True,max |diff| 0.00e+00
+placebo_original,n_obs,M3,962,
+placebo_original,n_clusters,M3,96,
+placebo_original,joint_pre_q,M2,3,
+placebo_original,joint_pre_chi2,M2,1.2106923534146985,
+placebo_original,joint_pre_p_chi2,M2,0.75044100258433799,
+placebo_original,joint_pre_F,M2,0.40356411780489948,
+placebo_original,joint_pre_p_F_Gm1,M2,0.75076503739621614,
+placebo_original,joint_pre_p_F_NmK,M2,0.75047715754536926,
+placebo_original,joint_pre_statsmodels_convention,M2,"F(q, G-1)",
+placebo_original,drift_flag,M2,False,ev_2007=-0.012766; ev_2008=+0.001018; ev_2009=-0.003577
+placebo_original,m1_beta_sign,M1,negative,
+placebo_original,m1_ci_excludes_zero_normal,M1,False,
+placebo_original,m1_ci_excludes_zero_tGm1,M1,False,
+placebo_original,pre_trend_rho,pre-trend,0.0026415868653454581,
+placebo_original,pre_trend_p_normal,pre-trend,0.64919636911066103,
+placebo_original,pre_trend_p_tGm1,pre-trend,0.65023416314344318,
+placebo_original,m3_ci_includes_zero_normal,M3,True,
+placebo_original,m3_ci_includes_zero_tGm1,M3,True,

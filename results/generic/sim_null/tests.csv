@@ -1,0 +1,44 @@
+config,check,model,value,detail
+sim_null,treated_units,,48,
+sim_null,control_units,,72,
+sim_null,rank_full,M0,True,rank 4 of 4
+sim_null,correction_verified,M0,True,factor 1.0051143094716422; rel diff 2.22e-16
+sim_null,normal_ci_verified,M0,True,max |diff| 0.00e+00
+sim_null,n_obs,M0,1638,
+sim_null,n_clusters,M0,120,
+sim_null,rank_full,M1,True,rank 134 of 134
+sim_null,correction_verified,M1,True,factor 1.0476532483621963; rel diff 2.22e-16
+sim_null,normal_ci_verified,M1,True,max |diff| 0.00e+00
+sim_null,n_obs,M1,1638,
+sim_null,n_clusters,M1,120,
+sim_null,rank_full,M2,True,rank 146 of 146
+sim_null,correction_verified,M2,True,factor 1.0518578936811451; rel diff 2.22e-16
+sim_null,normal_ci_verified,M2,True,max |diff| 0.00e+00
+sim_null,n_obs,M2,1638,
+sim_null,n_clusters,M2,120,
+sim_null,rank_full,pre-trend,True,rank 127 of 127
+sim_null,correction_verified,pre-trend,True,factor 1.0925293155174203; rel diff 2.22e-16
+sim_null,normal_ci_verified,pre-trend,True,max |diff| 0.00e+00
+sim_null,n_obs,pre-trend,813,
+sim_null,n_clusters,pre-trend,120,
+sim_null,rank_full,M3,True,rank 135 of 135
+sim_null,correction_verified,M3,True,factor 1.0480017111186684; rel diff 2.22e-16
+sim_null,normal_ci_verified,M3,True,max |diff| 0.00e+00
+sim_null,n_obs,M3,1638,
+sim_null,n_clusters,M3,120,
+sim_null,joint_pre_q,M2,6,
+sim_null,joint_pre_chi2,M2,2.6222007209712119,
+sim_null,joint_pre_p_chi2,M2,0.8545486013813417,
+sim_null,joint_pre_F,M2,0.43703345349520201,
+sim_null,joint_pre_p_F_Gm1,M2,0.85283108261000462,
+sim_null,joint_pre_p_F_NmK,M2,0.85440862868729894,
+sim_null,joint_pre_statsmodels_convention,M2,"F(q, G-1)",
+sim_null,drift_flag,M2,False,ev_2008=-0.014412; ev_2009=+0.008694; ev_2010=+0.003840; ev_2011=-0.004473; ev_2012=-0.011830; ev_2013=+0.016825
+sim_null,m1_beta_sign,M1,negative,
+sim_null,m1_ci_excludes_zero_normal,M1,False,
+sim_null,m1_ci_excludes_zero_tGm1,M1,False,
+sim_null,pre_trend_rho,pre-trend,0.0016335207288078195,
+sim_null,pre_trend_p_normal,pre-trend,0.57262627341711736,
+sim_null,pre_trend_p_tGm1,pre-trend,0.57368809053889103,
+sim_null,m3_ci_includes_zero_normal,M3,True,
+sim_null,m3_ci_includes_zero_tGm1,M3,True,
