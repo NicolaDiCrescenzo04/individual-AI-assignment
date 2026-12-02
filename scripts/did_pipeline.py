@@ -59,6 +59,15 @@ def log_rows(before: int, after: int, step: str, reason: str) -> None:
     p(f"[rows] {before} -> {after} | {step} | {reason}")
 
 
+def rel_to_repo(path) -> str:
+    """Print/store a path relative to the repo root; never an absolute path."""
+    resolved = Path(path).resolve()
+    try:
+        return str(resolved.relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
 def fmt_value(value) -> str:
     if isinstance(value, (bool, np.bool_)):
         return "True" if bool(value) else "False"
@@ -939,7 +948,10 @@ def run(cfg: dict, cfg_path: Path, outdir: Path) -> None:
     fig.tight_layout()
     fig.savefig(outdir / "m2_event_study.png", dpi=150)
     plt.close(fig)
-    p(f"Figure saved: {outdir / 'm2_event_study.png'} (beta_k +/- 95% CI, t(G-1))")
+    p(
+        f"Figure saved: {rel_to_repo(outdir / 'm2_event_study.png')} "
+        "(beta_k +/- 95% CI, t(G-1))"
+    )
     p()
 
     # ------------------------------------------------------------- mechanical checklist
@@ -1027,8 +1039,8 @@ def run(cfg: dict, cfg_path: Path, outdir: Path) -> None:
     config_used = {
         "config": cfg,
         "metadata": {
-            "config_path": str(cfg_path),
-            "data_path": str(data_path),
+            "config_path": rel_to_repo(cfg_path),
+            "data_path": rel_to_repo(data_path),
             "data_sha256": sha,
             "seed": SEED,
             "run_timestamp": pd.Timestamp.now().isoformat(timespec="seconds"),
@@ -1044,11 +1056,11 @@ def run(cfg: dict, cfg_path: Path, outdir: Path) -> None:
     n_final = len(dfa)
     n_dropped = n_loaded - n_final
     p("## Outputs")
-    p(f"Saved: {outdir / 'coefficients.csv'}")
-    p(f"Saved: {outdir / 'tests.csv'}")
-    p(f"Saved: {outdir / 'config_used.json'}")
-    p(f"Saved: {outdir / 'm2_event_study.png'}")
-    p(f"Saved: {outdir / 'report.txt'}")
+    p(f"Saved: {rel_to_repo(outdir / 'coefficients.csv')}")
+    p(f"Saved: {rel_to_repo(outdir / 'tests.csv')}")
+    p(f"Saved: {rel_to_repo(outdir / 'config_used.json')}")
+    p(f"Saved: {rel_to_repo(outdir / 'm2_event_study.png')}")
+    p(f"Saved: {rel_to_repo(outdir / 'report.txt')}")
     p()
     p("## Final row ledger")
     p(f"{n_loaded} loaded, {n_dropped} dropped")
@@ -1072,7 +1084,7 @@ def main() -> None:
     p("=" * 72)
     p("DiD pipeline report")
     p("Script: scripts/did_pipeline.py")
-    p(f"Config: {cfg_path}")
+    p(f"Config: {rel_to_repo(cfg_path)}")
     p(f"Seed: {SEED} (fixed; no stochastic step)")
     p(f"Run timestamp: {pd.Timestamp.now().isoformat(timespec='seconds')}")
     p(

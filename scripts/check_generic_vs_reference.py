@@ -109,7 +109,7 @@ REF_M3_DF = pd.read_csv(REF_M3)
 REF_TXT = REF_M2_TXT.read_text()
 
 p("Reference check: generic pipeline vs existing results/")
-p(f"Generated: {GEN}")
+p(f"Generated: {GEN.relative_to(REPO)}")
 p(f"Tolerance: |delta coef| and |delta SE| <= {TOL:g}; N and G exact")
 p()
 

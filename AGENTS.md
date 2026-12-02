@@ -16,6 +16,11 @@
 - Before calling something verified, say what result of the check would have proved you wrong.
 - Event-study coefficients are relative to the omitted year: describe them that way, never as a level difference between groups.
 - Run every script with uv run so all results come from the project environment.
+- When you turn something written for one dataset into a template, keep separate every setting that only happens to share a value in that dataset (e.g. the reference year and the year before treatment).
+- Never say that some rows or years do not contribute to an estimate unless dropping them leaves the estimate unchanged in code.
+- When you rewrite a criterion from plan.md, keep its full scope: a pre-trend of either sign makes the comparison not credible; its sign only says which way the estimate is biased.
+- Never point code or results to a file outside the repository; copy what is needed into the repo first and use paths relative to the repo root.
+- Before stating whether a confidence interval contains a value, compute the comparison in code and print it.
 
 ## Using the DiD pipeline on a new dataset
 

@@ -22,10 +22,10 @@
   },
   "metadata": {
     "config_path": "config/original.json",
-    "data_path": "/Users/nicoladicrescenzo/Personale/individualAIassignment/data/raw/data.csv",
+    "data_path": "data/raw/data.csv",
     "data_sha256": "e7a25901cae1d1a00a86567bbc1c285ed2ab23166c1bfdc4423b3134e05ea474",
     "seed": 20261116,
-    "run_timestamp": "2026-12-02T14:58:44",
+    "run_timestamp": "2026-12-02T15:37:22",
     "pandas": "3.1.1",
     "numpy": "2.5.4",
     "scipy": "1.18.1",

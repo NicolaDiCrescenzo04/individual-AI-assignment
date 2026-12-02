@@ -3,7 +3,7 @@ DiD pipeline report
 Script: scripts/did_pipeline.py
 Config: config/sim_pretrend.json
 Seed: 20261116 (fixed; no stochastic step)
-Run timestamp: 2026-12-02T15:28:55
+Run timestamp: 2026-12-02T15:35:52
 pandas 3.1.1; numpy 2.5.4; scipy 1.18.1; statsmodels 0.15.0; matplotlib 3.11.2
 No LLM/model API is called by this pipeline; 'model' below = statistical regression.
 ========================================================================
@@ -205,7 +205,7 @@ Order: decreasing |year - reference_year| (approaching the reference year). Flag
   This is a warning, not proof. Associations, not causal claims.
 
 ## Figure
-Figure saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_pretrend/m2_event_study.png (beta_k +/- 95% CI, t(G-1))
+Figure saved: results/generic/sim_pretrend/m2_event_study.png (beta_k +/- 95% CI, t(G-1))
 
 ## Mechanical plan.md §6 checklist (labels only; no interpretation)
 - M1 treated_post = +0.132810; sign: positive
@@ -742,11 +742,11 @@ pre-trend C(time)[T.2014] -0.028004    0.013178
        M3 C(time)[T.2021]  0.038626    0.011275
 
 ## Outputs
-Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_pretrend/coefficients.csv
-Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_pretrend/tests.csv
-Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_pretrend/config_used.json
-Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_pretrend/m2_event_study.png
-Saved: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/sim_pretrend/report.txt
+Saved: results/generic/sim_pretrend/coefficients.csv
+Saved: results/generic/sim_pretrend/tests.csv
+Saved: results/generic/sim_pretrend/config_used.json
+Saved: results/generic/sim_pretrend/m2_event_study.png
+Saved: results/generic/sim_pretrend/report.txt
 
 ## Final row ledger
 1638 loaded, 0 dropped

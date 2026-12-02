@@ -1,5 +1,5 @@
 Reference check: generic pipeline vs existing results/
-Generated: /Users/nicoladicrescenzo/Personale/individualAIassignment/results/generic/original
+Generated: results/generic/original
 Tolerance: |delta coef| and |delta SE| <= 1e-08; N and G exact
 
 ## Config assertions (agreement must not come from a different specification)

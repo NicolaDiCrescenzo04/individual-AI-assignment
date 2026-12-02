@@ -23,10 +23,10 @@
   },
   "metadata": {
     "config_path": "config/sim_pretrend.json",
-    "data_path": "/Users/nicoladicrescenzo/Personale/individualAIassignment/data/simulated/sim_pretrend.csv",
+    "data_path": "data/simulated/sim_pretrend.csv",
     "data_sha256": "01a89ad18f0f7b3f6078fb38842916aa951aaae46b29d31d54cabffeecda68d1",
     "seed": 20261116,
-    "run_timestamp": "2026-12-02T15:28:55",
+    "run_timestamp": "2026-12-02T15:35:53",
     "pandas": "3.1.1",
     "numpy": "2.5.4",
     "scipy": "1.18.1",

@@ -23,10 +23,10 @@
   },
   "metadata": {
     "config_path": "config/sim_parallel.json",
-    "data_path": "/Users/nicoladicrescenzo/Personale/individualAIassignment/data/simulated/sim_parallel.csv",
+    "data_path": "data/simulated/sim_parallel.csv",
     "data_sha256": "ec2be0d7d64fd8a1862feabffafff65b910a9a15d7fe1d2efaa8ad838b98e458",
     "seed": 20261116,
-    "run_timestamp": "2026-12-02T15:28:54",
+    "run_timestamp": "2026-12-02T15:35:51",
     "pandas": "3.1.1",
     "numpy": "2.5.4",
     "scipy": "1.18.1",

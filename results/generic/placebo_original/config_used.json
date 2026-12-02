@@ -23,10 +23,10 @@
   },
   "metadata": {
     "config_path": "config/placebo_original.json",
-    "data_path": "/Users/nicoladicrescenzo/Personale/individualAIassignment/data/simulated/placebo_original.csv",
+    "data_path": "data/simulated/placebo_original.csv",
     "data_sha256": "b8384b5d69a667e82354c4094d510ed32ec34fe29a9f05594428cb28c77162ec",
     "seed": 20261116,
-    "run_timestamp": "2026-12-02T15:29:04",
+    "run_timestamp": "2026-12-02T15:35:55",
     "pandas": "3.1.1",
     "numpy": "2.5.4",
     "scipy": "1.18.1",

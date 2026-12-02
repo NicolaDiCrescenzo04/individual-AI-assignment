@@ -9,7 +9,7 @@ Everything for the submission is in this repository.
 | Part | Where |
 |---|---|
 | Code of the agents | [`scripts/`](scripts) (code the agent wrote), [`AGENTS.md`](AGENTS.md) (standing instructions), [`plan.md`](plan.md) (the design every prompt pointed to), [`prompts.md`](prompts.md) (the prompts I gave) |
-| Error analysis | [`mistakes.md`](mistakes.md): fourteen errors (M1–M14), each with where it was, how I found it, what is correct and why it happened. Supporting evidence in [`results/comparison_runs.md`](results/comparison_runs.md) and [`verification/`](verification) |
+| Error analysis | [`mistakes.md`](mistakes.md): fifteen errors (M1–M15; M15 is my own), each with where it was, how I found it, what is correct and why it happened. Supporting evidence in [`results/comparison_runs.md`](results/comparison_runs.md) and [`verification/`](verification) |
 | Reflection | [`reflection.md`](reflection.md) |
 | Results | [`results/validated_analysis.md`](results/validated_analysis.md): question, estimates, interpretation and limits |
 | Using the agent on another dataset | [`plan_template.md`](plan_template.md), [`config/`](config), [`scripts/did_pipeline.py`](scripts/did_pipeline.py), tests in [`verification/generalization_tests.md`](verification/generalization_tests.md) |
