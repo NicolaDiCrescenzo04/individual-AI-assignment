@@ -9,9 +9,10 @@ Everything for the submission is in this repository.
 | Part | Where |
 |---|---|
 | Code of the agents | [`scripts/`](scripts) (code the agent wrote), [`AGENTS.md`](AGENTS.md) (standing instructions), [`plan.md`](plan.md) (the design every prompt pointed to), [`prompts.md`](prompts.md) (the prompts I gave) |
-| Error analysis | [`mistakes.md`](mistakes.md): ten errors (M1–M10), each with where it was, how I found it, what is correct and why it happened. Supporting evidence in [`results/comparison_runs.md`](results/comparison_runs.md) and [`verification/`](verification) |
+| Error analysis | [`mistakes.md`](mistakes.md): fourteen errors (M1–M14), each with where it was, how I found it, what is correct and why it happened. Supporting evidence in [`results/comparison_runs.md`](results/comparison_runs.md) and [`verification/`](verification) |
 | Reflection | [`reflection.md`](reflection.md) |
 | Results | [`results/validated_analysis.md`](results/validated_analysis.md): question, estimates, interpretation and limits |
+| Using the agent on another dataset | [`plan_template.md`](plan_template.md), [`config/`](config), [`scripts/did_pipeline.py`](scripts/did_pipeline.py), tests in [`verification/generalization_tests.md`](verification/generalization_tests.md) |
 
 ## How the repository is structured
 
@@ -20,12 +21,15 @@ Everything for the submission is in this repository.
 ├── README.md                  this file
 ├── AGENTS.md                  standing instructions loaded by the agent in every session
 ├── plan.md                    question, theory, model formulas and what would prove the theory wrong
+├── plan_template.md           the same plan with placeholders, for another panel dataset
 ├── prompts.md                 the prompts I gave the agent, session by session
 ├── mistakes.md                error analysis: where the agent went wrong and how I found out
 ├── reflection.md              one-page reflection
+├── config/                    one JSON file per dataset for the generic pipeline (original, simulated, placebo)
 ├── data/
 │   ├── README.md              every column, its meaning and units (written with the agent, checked by me)
 │   ├── raw/                   the dataset and its metadata as given; never edited
+│   ├── simulated/             simulated panels and the placebo panel used to test the generic pipeline
 │   └── derived/               empty: every script reads data/raw/ directly
 ├── scripts/                   all the code, in the order it runs
 │   ├── make_data_readme_stats.py   numbers used in data/README.md
@@ -34,6 +38,8 @@ Everything for the submission is in this repository.
 │   ├── m3_robustness.py            M3 robustness: sustain control and 2012 vs 2010
 │   ├── build_validated_analysis.py builds results/validated_analysis.md from the result files
 │   ├── reproduce_workflow.sh       reruns the whole main workflow
+│   ├── did_pipeline.py             generic pipeline: M0, M1, M2 + pre-trend tests, M3, from a config
+│   ├── check_generic_vs_reference.py  checks the generic pipeline against the results above
 │   ├── agent_run_glm/              GLM agent run, written in one go with no interaction
 │   └── agent_run_deepseek/         DeepSeek agent run, same prompt, other model
 ├── results/
@@ -42,8 +48,13 @@ Everything for the submission is in this repository.
 │   ├── m0_m1_did.txt, m2_event_study.txt, m3_robustness.txt   outputs of the main workflow
 │   ├── *.csv, m2_event_study.png   tables and figure
 │   ├── agent_run_glm/              original GLM agent output, mistakes included
-│   └── agent_run_deepseek/         original DeepSeek agent output
+│   ├── agent_run_deepseek/         original DeepSeek agent output
+│   ├── generic/<config name>/      generic pipeline output, one folder per config
+│   └── verification/               placebo permutations and the simulation parameters
 ├── verification/
+│   ├── generalization_tests.md     T1–T4: does the generic pipeline give correct results on other data?
+│   ├── simulate_panel.py           simulated panels with known effects
+│   ├── placebo_original.py         treatment reassigned at random on the original data
 │   ├── recompute_headline.py       headline number recomputed without the agent
 │   ├── recompute_headline_output.txt
 │   ├── finalisation_notes.md       what was rerun and changed in the last pass
@@ -54,6 +65,23 @@ Everything for the submission is in this repository.
 ```
 
 The brief's layout puts the code in `src/`. I kept it in `scripts/` instead, split into the main workflow and one folder per agent run, so it's clear which code came from which run.
+
+## Using the agent on a new dataset
+
+The scripts above are written for this dataset. For another panel with the same shape (units observed over years, one treated and one control group, treatment starting in the same year for the whole treated group) there is a generic version, written by OpenCode (DeepSeek V4.1 Flash Free) on 02/12/2026 and checked by me:
+
+1. Read the new dataset's README and metadata, then copy [`plan_template.md`](plan_template.md) to a plan for it and fill every placeholder.
+2. Copy [`config/original.json`](config/original.json) to `config/<name>.json` and set the unit, time, outcome and cluster columns, the treated group (a membership column, an explicit list of units, or an indicator as in the original data), the treatment start, the reference year and the controls.
+3. Run `uv run python scripts/did_pipeline.py --config config/<name>.json`. It prints the row count after every step, stops with an error if a group or a period is empty, and writes `report.txt`, `coefficients.csv`, `tests.csv` and the event-study figure to `results/generic/<name>/`.
+4. Read the pre-trend tests before the DiD estimate, and follow the last section of [`AGENTS.md`](AGENTS.md).
+
+Is it correct on other data? [`verification/generalization_tests.md`](verification/generalization_tests.md) has four tests:
+- T1: on this dataset it reproduces every published coefficient (M1 0.039458, SE 0.011463).
+- T2: on a simulated panel with other column names, other years and a true effect of +0.05, it recovers the effect (0.058, CI 0.043 to 0.074).
+- T3: with treatment reassigned at random across the firms it finds nothing; none of 200 permutations reaches the real estimate.
+- T4: it flags a simulated pre-trend (joint test p = 1.4e-5).
+
+Staggered adoption and more than two groups aren't covered.
 
 ## Suggested reading order
 
